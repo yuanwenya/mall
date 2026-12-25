@@ -1,0 +1,49 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.run/
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Local deployment and HTTP Client secrets ###
+/deploy/.env
+/deploy/.env.nacos
+**/http-client.private.env.json
+
+# R13 generated private export artifacts
+/var/exports/
+
+# R15 private deployment material and generated release/backup data
+/deploy/r15/.env.r15
+/deploy/r15/private/
+/deploy/r15/releases/
+/deploy/r15/backups/
+**/__pycache__/
