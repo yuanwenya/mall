@@ -1,0 +1,13 @@
+package com.yuan.mallsearch;
+import org.junit.jupiter.api.Test;import java.math.BigDecimal;import java.util.*;
+import com.fasterxml.jackson.databind.ObjectMapper;import static org.junit.jupiter.api.Assertions.*;
+class SearchQueryTest {
+ ProductQuery q(List<String> a){return new ProductQuery(" 手机 ",1L,2L,new BigDecimal("100"),new BigDecimal("900"),"priceAsc",1,20,a);}
+ @Test void combinesAllFiltersRatherThanOverwriting(){var n=new ObjectMapper().valueToTree(SearchDsl.build(q(List.of()),false));assertEquals(4,n.at("/query/bool/filter").size());assertEquals("手机",n.at("/query/bool/must/0/match/name/query").asText());assertEquals(100,n.at("/query/bool/filter/3/range/minPrice/gte").asInt());}
+ @Test void attributeIdAndValueShareOneNestedScope(){var n=new ObjectMapper().valueToTree(SearchDsl.build(q(List.of("45:黑色","46:128G")),false));assertEquals("attributes",n.at("/query/bool/filter/4/nested/path").asText());assertEquals(45,n.at("/query/bool/filter/4/nested/query/bool/filter/0/term/attributes.id").asInt());assertEquals("黑色",n.at("/query/bool/filter/4/nested/query/bool/filter/1/term/attributes.value").asText());}
+ @Test void facetsHaveStableIdsNamesAndVisibilityFilter(){var n=new ObjectMapper().valueToTree(SearchDsl.build(q(List.of()),true));assertEquals(0,n.path("size").asInt());assertEquals("brandId",n.at("/aggs/brands/terms/field").asText());assertTrue(n.at("/query/bool/filter/0/term/search_visible").asBoolean());assertEquals("attributes",n.at("/aggs/attributes/nested/path").asText());}
+ @Test void invalidRangePaginationSortAndAttributeAreRejected(){assertThrows(IllegalArgumentException.class,()->new ProductQuery(null,null,null,BigDecimal.TEN,BigDecimal.ONE,null,1,20,null));assertThrows(IllegalArgumentException.class,()->new ProductQuery(null,null,null,null,null,null,101,100,null));assertThrows(IllegalArgumentException.class,()->new ProductQuery(null,null,null,null,null,"random",1,20,null));assertThrows(IllegalArgumentException.class,()->q(List.of("color:black")));assertThrows(IllegalArgumentException.class,()->new ProductQuery(null,null,null,new BigDecimal("0.001"),null,null,1,20,null));}
+ @Test void defaultQueryIsBounded(){var q=new ProductQuery(null,null,null,null,null,null,null,null,null);assertEquals(1,q.pageNum());assertEquals(20,q.pageSize());assertEquals("relevance",q.sort());}
+ @Test void wireRejectsInvalidContextAndNormalizesIdentity(){var j=new ObjectMapper();var e=new ProductChange("event_0001",1,2);try{assertEquals(e,ProductChange.decode(j.writeValueAsBytes(e.wire()),j));}catch(Exception ex){fail(ex);}assertThrows(IllegalArgumentException.class,()->new ProductChange("x",1,2));assertThrows(IllegalArgumentException.class,()->ProductChange.decode(new byte[65537],j));}
+}
+
