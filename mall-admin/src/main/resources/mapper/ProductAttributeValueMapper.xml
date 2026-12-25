@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.malladmin.mapper.ProductAttributeValueMapper">
+    <resultMap id="valueResult" type="com.yuan.malladmin.model.ProductAttributeValue">
+        <id column="id" property="id"/>
+        <result column="product_id" property="productId"/>
+        <result column="attribute_id" property="attributeId"/>
+        <result column="name" property="name"/>
+        <result column="value" property="value"/>
+    </resultMap>
+    <select id="selectByProductId" resultMap="valueResult">
+        SELECT v.id, v.product_id, v.attribute_id, a.name, v.value
+        FROM pms_product_attribute_value v
+        JOIN pms_product_attribute a ON a.id = v.attribute_id
+        WHERE v.product_id = #{productId}
+        ORDER BY a.sort ASC, a.id ASC
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO pms_product_attribute_value (product_id, attribute_id, value)
+        VALUES (#{productId}, #{attributeId}, #{value})
+    </insert>
+    <delete id="deleteByProductId">
+        DELETE FROM pms_product_attribute_value
+        WHERE product_id = #{productId}
+    </delete>
+</mapper>

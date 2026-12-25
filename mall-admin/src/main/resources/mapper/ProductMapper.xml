@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.malladmin.mapper.ProductMapper">
+    <resultMap id="productResult" type="com.yuan.malladmin.model.Product">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="brand_id" property="brandId"/>
+        <result column="min_price" property="minPrice"/>
+        <result column="publish_status" property="publishStatus"/>
+        <result column="version" property="version"/>
+    </resultMap>
+
+    <sql id="productFilters">
+        <where>
+            delete_status = 0
+            <if test="query.keyword != null and query.keyword != ''">
+                AND name LIKE CONCAT('%', #{query.keyword}, '%')
+            </if>
+            <if test="query.minPrice != null">
+                AND min_price &gt;= #{query.minPrice}
+            </if>
+            <if test="query.maxPrice != null">
+                AND min_price &lt;= #{query.maxPrice}
+            </if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM pms_product
+        <include refid="productFilters"/>
+    </select>
+
+    <select id="selectPage" resultMap="productResult">
+        SELECT id, name, category_id, brand_id, min_price, publish_status, version
+        FROM pms_product
+        <include refid="productFilters"/>
+        ORDER BY id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectById" resultMap="productResult">
+        SELECT id, name, category_id, brand_id, min_price, publish_status, version
+        FROM pms_product
+        WHERE id = #{id}
+        AND delete_status = 0
+    </select>
+
+    <select id="selectVersionById" resultType="java.lang.Long">
+        SELECT version FROM pms_product WHERE id = #{id}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO pms_product
+        (name, category_id, brand_id, min_price, publish_status, delete_status, version)
+        VALUES
+        (#{name}, #{categoryId}, #{brandId}, 0.00, 0, 0, 0)
+    </insert>
+
+    <update id="updateMinPrice">
+        UPDATE pms_product p
+        JOIN (
+        SELECT product_id, MIN(price) AS min_price
+        FROM pms_sku_stock
+        WHERE product_id = #{productId}
+        AND status = 1
+        GROUP BY product_id
+        ) s ON s.product_id = p.id
+        SET p.min_price = s.min_price,
+        p.version = p.version + 1
+        WHERE p.id = #{productId}
+        AND p.delete_status = 0
+    </update>
+    <update id="updatePublishStatus">
+        UPDATE pms_product
+        SET publish_status = #{publishStatus},
+        version = version + 1
+        WHERE id = #{id}
+        AND delete_status = 0
+        AND version = #{version}
+        AND (
+        #{publishStatus} = 0
+        OR EXISTS (
+        SELECT 1
+        FROM pms_sku_stock
+        WHERE product_id = #{id}
+        AND status = 1
+        )
+        )
+    </update>
+
+    <update id="logicalDelete">
+        UPDATE pms_product
+        SET delete_status = 1,
+        version = version + 1
+        WHERE id = #{id}
+        AND delete_status = 0
+        AND publish_status = 0
+        AND version = #{version}
+    </update>
+    <select id="selectByIdForUpdate" resultMap="productResult">
+        SELECT id, name, category_id, brand_id, min_price, publish_status, version
+        FROM pms_product
+        WHERE id = #{id}
+        AND delete_status = 0
+        FOR UPDATE
+    </select>
+
+    <update id="updateForEdit">
+        UPDATE pms_product
+        SET name = #{command.name},
+        category_id = #{command.categoryId},
+        <if test="command.brandProvided">brand_id = #{command.brandId},</if>
+        min_price = #{minPrice},
+        version = version + 1
+        WHERE id = #{id}
+        AND delete_status = 0
+        AND publish_status = 0
+        AND version = #{command.version}
+    </update>
+    <update id="updateMinPriceWithVersion">
+        UPDATE pms_product
+        SET min_price = #{minPrice},
+            version = version + 1
+        WHERE id = #{id}
+          AND delete_status = 0
+          AND publish_status = 0
+          AND version = #{version}
+    </update>
+    <select id="selectBrandName" resultType="string">SELECT name FROM pms_brand WHERE id=#{id}</select>
+</mapper>

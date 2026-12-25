@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.malladmin.mapper.CacheInvalidationMapper">
+    <resultMap id="task" type="com.yuan.malladmin.model.CacheInvalidationTask">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="event_id" javaType="java.lang.String"/>
+            <arg column="aggregate_id" javaType="java.lang.Long"/>
+            <arg column="aggregate_version" javaType="_long"/>
+            <arg column="attempts" javaType="_int"/>
+            <arg column="lease_owner" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <sql id="due">
+        producer = 'mall-admin' AND event_type = 'CACHE_INVALIDATE' AND aggregate_type = 'PRODUCT'
+        AND (
+            (state IN ('NEW', 'RETRY') AND next_attempt_at &lt;= UTC_TIMESTAMP(3))
+            OR (state = 'PROCESSING' AND lease_until &lt;= UTC_TIMESTAMP(3))
+        )
+    </sql>
+    <select id="selectDueForUpdate" resultMap="task">
+        SELECT id, event_id, aggregate_id, aggregate_version, attempts, lease_owner
+        FROM outbox_event
+        WHERE <include refid="due"/>
+        ORDER BY id
+        LIMIT 1
+        FOR UPDATE SKIP LOCKED
+    </select>
+    <update id="claim">
+        UPDATE outbox_event
+        SET state = 'PROCESSING', attempts = attempts + 1,
+            lease_owner = #{owner}, lease_until = TIMESTAMPADD(SECOND, #{leaseSeconds}, UTC_TIMESTAMP(3)),
+            updated_at = UTC_TIMESTAMP(3)
+        WHERE id = #{id} AND <include refid="due"/>
+    </update>
+    <update id="markExhausted">
+        UPDATE outbox_event
+        SET state = 'DEAD', lease_owner = NULL, lease_until = NULL,
+            last_error = 'attempt limit reached', updated_at = UTC_TIMESTAMP(3)
+        WHERE id = #{id} AND <include refid="due"/>
+    </update>
+    <sql id="owned">
+        id = #{id} AND producer = 'mall-admin' AND event_type = 'CACHE_INVALIDATE'
+        AND aggregate_type = 'PRODUCT' AND state = 'PROCESSING'
+        AND lease_owner = #{owner} AND lease_until &gt; UTC_TIMESTAMP(3)
+    </sql>
+    <update id="markDone">
+        UPDATE outbox_event
+        SET state = 'DONE', lease_owner = NULL, lease_until = NULL,
+            last_error = NULL, updated_at = UTC_TIMESTAMP(3)
+        WHERE <include refid="owned"/>
+    </update>
+    <update id="markFailed">
+        UPDATE outbox_event
+        SET state = #{state}, lease_owner = NULL, lease_until = NULL,
+            next_attempt_at = TIMESTAMPADD(SECOND, #{delaySeconds}, UTC_TIMESTAMP(3)),
+            last_error = #{error}, updated_at = UTC_TIMESTAMP(3)
+        WHERE <include refid="owned"/>
+    </update>
+</mapper>

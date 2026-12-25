@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.malladmin.mapper.ProductCategoryMapper">
+    <resultMap id="categoryResult" type="com.yuan.malladmin.model.ProductCategory">
+        <id column="id" property="id"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="name" property="name"/>
+        <result column="sort" property="sort"/>
+    </resultMap>
+
+    <select id="selectByParentId" resultMap="categoryResult">
+        SELECT id, parent_id, name, sort
+        FROM pms_product_category
+        WHERE parent_id = #{parentId}
+        ORDER BY sort ASC, id ASC
+    </select>
+    <select id="selectById" resultMap="categoryResult">
+        SELECT id, parent_id, name, sort
+        FROM pms_product_category
+        WHERE id = #{id}
+    </select>
+</mapper>

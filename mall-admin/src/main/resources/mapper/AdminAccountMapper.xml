@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.malladmin.mapper.AdminAccountMapper">
+    <resultMap id="accountResult" type="com.yuan.malladmin.model.AdminAccount">
+        <id column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="password_hash" property="passwordHash"/>
+        <result column="enabled" property="enabled"/>
+        <result column="authz_version" property="authzVersion"/>
+    </resultMap>
+    <select id="selectByUsername" resultMap="accountResult">
+        SELECT id, username, password_hash, enabled, authz_version
+        FROM ums_admin
+        WHERE username = #{username}
+    </select>
+    <select id="selectAccessStateById" resultMap="accountResult">
+        SELECT id, enabled, authz_version
+        FROM ums_admin
+        WHERE id = #{adminId}
+    </select>
+    <select id="selectPermissionCodesByAdminId" resultType="java.lang.String">
+        SELECT DISTINCT res.code
+        FROM ums_admin a
+        JOIN ums_admin_role_relation ar ON ar.admin_id = a.id
+        JOIN ums_role r ON r.id = ar.role_id
+        JOIN ums_role_resource_relation rr ON rr.role_id = r.id
+        JOIN ums_resource res ON res.id = rr.resource_id
+        WHERE a.id = #{adminId}
+          AND a.enabled = 1
+          AND r.enabled = 1
+          AND res.enabled = 1
+        ORDER BY res.code
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO ums_admin (username, password_hash, enabled, authz_version)
+        VALUES (#{username}, #{passwordHash}, #{enabled}, #{authzVersion})
+    </insert>
+    <insert id="insertRoleByCode">
+        INSERT INTO ums_admin_role_relation (admin_id, role_id)
+        SELECT #{adminId}, id
+        FROM ums_role
+        WHERE code = #{roleCode} AND enabled = 1
+    </insert>
+</mapper>

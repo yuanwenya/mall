@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.malladmin.mapper.ExportDao">
+    <resultMap id="job" type="com.yuan.malladmin.export.ExportJob">
+        <constructor>
+            <idArg column="id" javaType="java.lang.String"/>
+            <arg column="owner_id" javaType="_long"/><arg column="filter_json" javaType="java.lang.String"/>
+            <arg column="trace_id" javaType="java.lang.String"/><arg column="state" javaType="java.lang.String"/>
+            <arg column="attempts" javaType="_int"/><arg column="token" javaType="java.lang.String"/>
+            <arg column="upper_id" javaType="_long"/><arg column="last_id" javaType="_long"/>
+            <arg column="rows_written" javaType="_long"/><arg column="cancel_requested" javaType="_boolean"/>
+            <arg column="deadline_at" javaType="java.time.LocalDateTime"/><arg column="lease_until" javaType="java.time.LocalDateTime"/>
+            <arg column="expires_at" javaType="java.time.LocalDateTime"/><arg column="file_name" javaType="java.lang.String"/>
+            <arg column="file_size" javaType="java.lang.Long"/><arg column="sha256" javaType="java.lang.String"/>
+            <arg column="error_code" javaType="java.lang.String"/><arg column="expired" javaType="_boolean"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="row" type="com.yuan.malladmin.export.ExportRow">
+        <constructor>
+            <idArg column="id" javaType="_long"/><arg column="name" javaType="java.lang.String"/>
+            <arg column="category_id" javaType="_long"/><arg column="brand_id" javaType="java.lang.Long"/>
+            <arg column="min_price" javaType="java.math.BigDecimal"/><arg column="publish_status" javaType="_int"/>
+            <arg column="version" javaType="_long"/>
+        </constructor>
+    </resultMap>
+    <sql id="columns">id,owner_id,filter_json,trace_id,state,attempts,token,upper_id,last_id,
+        rows_written,cancel_requested,deadline_at,lease_until,expires_at,file_name,file_size,sha256,
+        error_code,(expires_at&lt;=UTC_TIMESTAMP(3)) expired</sql>
+    <sql id="ownedAttempt">id=#{id} AND token=#{token} AND state='RUNNING'</sql>
+    <sql id="liveAttempt"><include refid="ownedAttempt"/> AND lease_until&gt;UTC_TIMESTAMP(3)
+        AND expires_at&gt;UTC_TIMESTAMP(3)</sql>
+    <select id="lockAdmission" resultType="int" timeout="5">
+        SELECT id FROM export_admission WHERE id=1 FOR UPDATE
+    </select>
+    <select id="liveCount" resultType="long" timeout="5">
+        SELECT COUNT(*) FROM export_job WHERE expires_at&gt;UTC_TIMESTAMP(3)
+        <choose>
+            <when test="owner != null">AND state IN ('NEW','RUNNING') AND owner_id=#{owner}</when>
+            <otherwise>AND state IN ('NEW','RUNNING','SUCCESS')</otherwise>
+        </choose>
+    </select>
+    <select id="upperProductId" resultType="long" timeout="5">
+        SELECT /*+ MAX_EXECUTION_TIME(3000) */ COALESCE(MAX(id),0) FROM pms_product
+    </select>
+    <insert id="insert" timeout="5">
+        INSERT INTO export_job(id,owner_id,filter_json,trace_id,upper_id,available_at,expires_at,created_at,updated_at)
+        VALUES(#{id},#{owner},#{query},#{trace},#{upper},UTC_TIMESTAMP(3),
+            DATE_ADD(UTC_TIMESTAMP(3),INTERVAL #{ttl} SECOND),UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))
+    </insert>
+    <select id="find" resultMap="job" timeout="5">
+        SELECT <include refid="columns"/> FROM export_job WHERE id=#{id}
+    </select>
+    <select id="findOwned" resultMap="job" timeout="5">
+        SELECT <include refid="columns"/> FROM export_job WHERE id=#{id} AND owner_id=#{owner}
+    </select>
+    <select id="selectClaim" resultMap="job" timeout="5">
+        SELECT <include refid="columns"/> FROM export_job
+        WHERE expires_at&gt;UTC_TIMESTAMP(3) AND (attempts&lt;#{maxAttempts} OR cancel_requested=1)
+        AND ((state='NEW' AND available_at&lt;=UTC_TIMESTAMP(3))
+             OR (state='RUNNING' AND lease_until&lt;=UTC_TIMESTAMP(3)))
+        ORDER BY available_at,id LIMIT 1 FOR UPDATE SKIP LOCKED
+    </select>
+    <update id="claim" timeout="5">
+        UPDATE export_job SET state='RUNNING',token=#{token},attempts=attempts+1,last_id=0,rows_written=0,
+            deadline_at=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL #{timeout} SECOND),
+            lease_until=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL #{lease} SECOND),
+            error_code=NULL,updated_at=UTC_TIMESTAMP(3) WHERE id=#{id}
+    </update>
+    <update id="releaseRejected" timeout="5">
+        UPDATE export_job SET state=IF(cancel_requested=1,'CANCELLED','NEW'),token=NULL,lease_until=NULL,
+            attempts=GREATEST(attempts-1,0),available_at=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL 2 SECOND),
+            error_code='POOL_REJECTED',updated_at=UTC_TIMESTAMP(3) WHERE <include refid="ownedAttempt"/>
+    </update>
+    <update id="heartbeat" timeout="5">
+        UPDATE export_job SET lease_until=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL #{lease} SECOND),
+            updated_at=UTC_TIMESTAMP(3) WHERE <include refid="liveAttempt"/>
+    </update>
+    <update id="progress" timeout="5">
+        UPDATE export_job SET last_id=#{last},rows_written=#{rows},
+            lease_until=DATE_ADD(UTC_TIMESTAMP(3),INTERVAL #{lease} SECOND),updated_at=UTC_TIMESTAMP(3)
+        WHERE <include refid="liveAttempt"/> AND cancel_requested=0 AND deadline_at&gt;UTC_TIMESTAMP(3)
+    </update>
+    <update id="complete" timeout="5">
+        UPDATE export_job SET state='SUCCESS',file_name=#{name},file_size=#{size},sha256=#{sha},
+            lease_until=NULL,error_code=NULL,updated_at=UTC_TIMESTAMP(3)
+        WHERE <include refid="liveAttempt"/> AND cancel_requested=0 AND deadline_at&gt;UTC_TIMESTAMP(3)
+    </update>
+    <update id="stop" timeout="5">
+        UPDATE export_job SET state=#{state},error_code=#{error},lease_until=NULL,updated_at=UTC_TIMESTAMP(3)
+        WHERE <include refid="ownedAttempt"/>
+    </update>
+    <update id="cancel" timeout="5">
+        UPDATE export_job SET cancel_requested=1,state=IF(state='NEW','CANCELLED',state),
+            updated_at=UTC_TIMESTAMP(3) WHERE id=#{id} AND owner_id=#{owner} AND state IN ('NEW','RUNNING')
+    </update>
+    <update id="expireAndExhaust" timeout="5">
+        UPDATE export_job SET
+            state=IF(expires_at&lt;=UTC_TIMESTAMP(3),'EXPIRED','FAILED'),
+            error_code=IF(expires_at&lt;=UTC_TIMESTAMP(3),'EXPIRED','ATTEMPTS_EXHAUSTED'),
+            lease_until=NULL,updated_at=UTC_TIMESTAMP(3)
+        WHERE state&lt;&gt;'EXPIRED' AND
+        ((expires_at&lt;=UTC_TIMESTAMP(3) AND (state&lt;&gt;'RUNNING' OR lease_until&lt;=UTC_TIMESTAMP(3)))
+         OR (state='RUNNING' AND lease_until&lt;=UTC_TIMESTAMP(3) AND attempts&gt;=#{maxAttempts} AND cancel_requested=0))
+        ORDER BY expires_at,id LIMIT 50
+    </update>
+    <select id="keepFile" resultType="int" timeout="5">
+        SELECT COUNT(*) FROM export_job WHERE id=#{id} AND expires_at&gt;UTC_TIMESTAMP(3)
+        AND ((state='RUNNING' AND token=#{token} AND lease_until&gt;UTC_TIMESTAMP(3))
+          OR (state='SUCCESS' AND file_name=#{name}))
+    </select>
+    <select id="page" resultMap="row" timeout="5">
+        SELECT /*+ MAX_EXECUTION_TIME(3000) */ id,name,category_id,brand_id,min_price,publish_status,version
+        FROM pms_product WHERE delete_status=0 AND id&gt;#{after} AND id&lt;=#{upper}
+        <if test="query.keyword != ''">AND name LIKE CONCAT('%',#{query.keyword},'%')</if>
+        <if test="query.minPrice != null">AND min_price&gt;=#{query.minPrice}</if>
+        <if test="query.maxPrice != null">AND min_price&lt;=#{query.maxPrice}</if>
+        ORDER BY id LIMIT #{limit}
+    </select>
+    <select id="upperJobId" resultType="string" timeout="5">SELECT COALESCE(MAX(id),'') FROM export_job</select>
+    <select id="cleanupIds" resultType="string" timeout="5">
+        SELECT id FROM export_job WHERE id&gt;#{after} AND id&lt;=#{upper} ORDER BY id LIMIT 50
+    </select>
+</mapper>
