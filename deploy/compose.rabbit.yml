@@ -1,0 +1,24 @@
+# Append to compose.yml + compose.local.yml. This file is for the isolated learning broker.
+services:
+  rabbitmq:
+    image: rabbitmq:4.1.0-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-mall_learning}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?fill learning Rabbit password in .env}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:-/mall-rebuild-learning}
+    ports:
+      - "127.0.0.1:5673:5672"
+      - "127.0.0.1:15673:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD","rabbitmq-diagnostics","-q","ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [backend]
+    restart: unless-stopped
+volumes:
+  rabbitmq-data:
+

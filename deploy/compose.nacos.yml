@@ -1,0 +1,31 @@
+name: mall-rebuild-nacos
+
+services:
+  nacos:
+    image: ${NACOS_IMAGE:-nacos/nacos-server:v3.0.3}
+    container_name: mall-rebuild-nacos
+    environment:
+      MODE: standalone
+      PREFER_HOST_MODE: hostname
+      NACOS_AUTH_ENABLE: "true"
+      NACOS_AUTH_ADMIN_ENABLE: "true"
+      NACOS_AUTH_CONSOLE_ENABLE: "true"
+      NACOS_AUTH_TOKEN: ${NACOS_AUTH_TOKEN:?initialize deploy/.env.nacos}
+      NACOS_AUTH_IDENTITY_KEY: ${NACOS_AUTH_IDENTITY_KEY:?initialize deploy/.env.nacos}
+      NACOS_AUTH_IDENTITY_VALUE: ${NACOS_AUTH_IDENTITY_VALUE:?initialize deploy/.env.nacos}
+      JVM_XMS: 256m
+      JVM_XMX: 512m
+      JVM_XMN: 128m
+    ports:
+      - "127.0.0.1:18848:8848"
+      - "127.0.0.1:19848:9848"
+      - "127.0.0.1:18880:8080"
+    volumes:
+      - nacos-data:/home/nacos/data
+      - nacos-logs:/home/nacos/logs
+    mem_limit: 1g
+    restart: unless-stopped
+
+volumes:
+  nacos-data:
+  nacos-logs:

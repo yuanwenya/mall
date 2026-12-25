@@ -1,0 +1,286 @@
+name: ${COMPOSE_PROJECT_NAME:?prepare .env.r15}
+
+x-logging: &logging
+  driver: json-file
+  options: {max-size: 10m, max-file: '3'}
+x-runtime: &runtime
+  restart: unless-stopped
+  logging: *logging
+  stop_grace_period: 45s
+x-app: &app
+  <<: *runtime
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ['/tmp:size=64m,mode=1777']
+  mem_limit: 768m
+  networks: [backend, telemetry]
+x-build: &java-build
+  context: ../..
+  dockerfile: deploy/r15/Dockerfile.java
+x-env: &env
+  SPRING_PROFILES_ACTIVE: docker
+  SERVER_ADDRESS: 0.0.0.0
+  SERVER_PORT: '8080'
+  MANAGEMENT_SERVER_PORT: '8081'
+  MANAGEMENT_SERVER_ADDRESS: 0.0.0.0
+  TZ: UTC
+  REDIS_HOST: redis
+  REDIS_PORT: '6379'
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?prepare .env.r15}
+  REDIS_AUTH_DATABASE: '${REDIS_AUTH_DATABASE:-1}'
+  MALL_INTERNAL_CREDENTIAL: ${MALL_INTERNAL_CREDENTIAL:?prepare .env.r15}
+  NACOS_SERVER_ADDR: nacos:8848
+  NACOS_NAMESPACE: ${NACOS_NAMESPACE:?initialize separate namespace}
+  NACOS_USERNAME: ${NACOS_USERNAME:-nacos}
+  NACOS_PASSWORD: ${NACOS_PASSWORD:-}
+  JAVA_TOOL_OPTIONS: '-Xms128m -Xmx384m -XX:+ExitOnOutOfMemoryError -Xlog:gc*:file=/app/logs/gc.log:time,uptime,level,tags:filecount=3,filesize=10M'
+x-db: &db
+  DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:?prepare .env.r15}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
+  DB_USERNAME: ${MYSQL_USER:?prepare .env.r15}
+  DB_PASSWORD: ${MYSQL_PASSWORD:?prepare .env.r15}
+x-mq: &mq
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: '5672'
+  RABBITMQ_USER: ${RABBITMQ_USER:?prepare .env.r15}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?prepare .env.r15}
+  RABBITMQ_VHOST: ${RABBITMQ_VHOST:?prepare .env.r15}
+
+services:
+  mysql:
+    <<: *runtime
+    image: ${MYSQL_IMAGE:-mysql:8.0.34}
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?prepare .env.r15}
+      MYSQL_USER: ${MYSQL_USER:?prepare .env.r15}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?prepare .env.r15}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?prepare .env.r15}
+      TZ: UTC
+    volumes: [mysql-data:/var/lib/mysql]
+    networks: [backend]
+    mem_limit: 1g
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_ROOT_PASSWORD" mysql -h127.0.0.1 -uroot -Nse "SELECT 1" >/dev/null']
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+  redis:
+    <<: *runtime
+    image: ${REDIS_IMAGE:-redis:7.2.4}
+    environment: {REDIS_PASSWORD: '${REDIS_PASSWORD:?prepare .env.r15}'}
+    command: [redis-server, --appendonly, 'yes', --requirepass, '${REDIS_PASSWORD:?prepare .env.r15}']
+    volumes: [redis-data:/data]
+    networks: [backend]
+    mem_limit: 256m
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 3s
+      retries: 15
+  rabbitmq:
+    <<: *runtime
+    image: ${RABBIT_IMAGE:-rabbitmq:4.1.0-management}
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?prepare .env.r15}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?prepare .env.r15}
+      RABBITMQ_DEFAULT_VHOST: ${RABBITMQ_VHOST:?prepare .env.r15}
+    volumes: [rabbit-data:/var/lib/rabbitmq]
+    networks: [backend]
+    mem_limit: 768m
+    healthcheck:
+      test: [CMD, rabbitmq-diagnostics, -q, ping]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+  nacos:
+    <<: *runtime
+    image: ${NACOS_IMAGE:-nacos/nacos-server:v3.0.3}
+    environment:
+      MODE: standalone
+      PREFER_HOST_MODE: hostname
+      NACOS_AUTH_ENABLE: 'true'
+      NACOS_AUTH_ADMIN_ENABLE: 'true'
+      NACOS_AUTH_CONSOLE_ENABLE: 'true'
+      NACOS_AUTH_TOKEN: ${NACOS_AUTH_TOKEN:?prepare .env.r15}
+      NACOS_AUTH_IDENTITY_KEY: ${NACOS_AUTH_IDENTITY_KEY:?prepare .env.r15}
+      NACOS_AUTH_IDENTITY_VALUE: ${NACOS_AUTH_IDENTITY_VALUE:?prepare .env.r15}
+      JVM_XMS: 256m
+      JVM_XMX: 512m
+      JVM_XMN: 128m
+    volumes: [nacos-data:/home/nacos/data, nacos-logs:/home/nacos/logs]
+    networks: [backend]
+    mem_limit: 1g
+    healthcheck:
+      test: [CMD, curl, -fsS, 'http://127.0.0.1:8848/nacos/v3/admin/core/state/readiness']
+      interval: 15s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+  elasticsearch:
+    <<: *runtime
+    image: mall-rebuild/elasticsearch:${APP_VERSION:?set version}
+    build:
+      context: ../..
+      dockerfile: deploy/r15/Dockerfile.elasticsearch
+      args: {ES_BASE_IMAGE: '${ES_BASE_IMAGE:-docker.elastic.co/elasticsearch/elasticsearch:8.18.8}'}
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: 'false'
+      ES_JAVA_OPTS: '-Xms512m -Xmx512m'
+    volumes: [es-data:/usr/share/elasticsearch/data]
+    networks: [backend]
+    mem_limit: 1g
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS "http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=2s" >/dev/null']
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+  admin:
+    <<: *app
+    image: mall-rebuild/admin:${APP_VERSION:?set version}
+    build:
+      <<: *java-build
+      args: {MODULE: mall-admin, JAVA_BUILD_IMAGE: '${JAVA_BUILD_IMAGE}', JAVA_RUN_IMAGE: '${JAVA_RUN_IMAGE}'}
+    environment:
+      <<: [*env, *db]
+      SERVICE_REGISTER_IP: ${BACKEND_PREFIX:-172.30.15}.21
+      MALL_EXPORT_ENABLED: 'true'
+      MALL_METRICS_ROLE: admin
+    volumes: [export-data:/app/data/exports, admin-logs:/app/logs]
+    networks:
+      backend: {ipv4_address: '${BACKEND_PREFIX:-172.30.15}.21'}
+      telemetry: {}
+    depends_on:
+      mysql: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      nacos: {condition: service_healthy}
+  member:
+    <<: *app
+    image: mall-rebuild/portal:${APP_VERSION:?set version}
+    build:
+      <<: *java-build
+      args: {MODULE: mall-portal, JAVA_BUILD_IMAGE: '${JAVA_BUILD_IMAGE}', JAVA_RUN_IMAGE: '${JAVA_RUN_IMAGE}'}
+    environment:
+      <<: [*env, *db]
+      SPRING_PROFILES_ACTIVE: member-api,docker
+      APPLICATION_NAME: mall-member
+      LOADER_MAIN: com.yuan.mallmemberapi.MemberApiApplication
+    volumes: [member-logs:/app/logs]
+    depends_on:
+      admin: {condition: service_healthy}
+  cart:
+    <<: *app
+    image: mall-rebuild/portal:${APP_VERSION:?set version}
+    environment:
+      <<: [*env, *db, *mq]
+      SPRING_PROFILES_ACTIVE: cart-write-api,docker,sandbox
+      APPLICATION_NAME: mall-cart-write
+      LOADER_MAIN: com.yuan.mallcartwriteapi.CartWriteApiApplication
+      MALL_MESSAGING_ENABLED: 'true'
+      MALL_SANDBOX_PAYMENT_SECRET: ${MALL_SANDBOX_PAYMENT_SECRET:?prepare .env.r15}
+      MALL_METRICS_ROLE: cart
+      MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE: readinessState,db,redis
+    volumes: [cart-logs:/app/logs]
+    depends_on:
+      admin: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+  auth:
+    <<: *app
+    image: mall-rebuild/auth:${APP_VERSION:?set version}
+    build:
+      <<: *java-build
+      args: {MODULE: mall-auth, JAVA_BUILD_IMAGE: '${JAVA_BUILD_IMAGE}', JAVA_RUN_IMAGE: '${JAVA_RUN_IMAGE}'}
+    environment:
+      <<: *env
+      SERVICE_REGISTER_IP: ${BACKEND_PREFIX:-172.30.15}.22
+    volumes: [auth-logs:/app/logs]
+    networks:
+      backend: {ipv4_address: '${BACKEND_PREFIX:-172.30.15}.22'}
+      telemetry: {}
+    depends_on:
+      admin: {condition: service_healthy}
+      member: {condition: service_healthy}
+  search:
+    <<: *app
+    image: mall-rebuild/search:${APP_VERSION:?set version}
+    build:
+      <<: *java-build
+      args: {MODULE: mall-search, JAVA_BUILD_IMAGE: '${JAVA_BUILD_IMAGE}', JAVA_RUN_IMAGE: '${JAVA_RUN_IMAGE}'}
+    environment:
+      <<: [*env, *mq]
+      SEARCH_DB_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE:?prepare .env.r15}?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
+      SEARCH_DB_USERNAME: ${MYSQL_USER:?prepare .env.r15}
+      SEARCH_DB_PASSWORD: ${MYSQL_PASSWORD:?prepare .env.r15}
+      SEARCH_ES_URL: http://elasticsearch:9200
+      MALL_SEARCH_ENABLED: 'true'
+    volumes: [search-logs:/app/logs]
+    depends_on:
+      admin: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      elasticsearch: {condition: service_healthy}
+  gateway:
+    <<: *app
+    image: mall-rebuild/gateway:${APP_VERSION:?set version}
+    build:
+      <<: *java-build
+      args: {MODULE: mall-gateway, JAVA_BUILD_IMAGE: '${JAVA_BUILD_IMAGE}', JAVA_RUN_IMAGE: '${JAVA_RUN_IMAGE}'}
+    environment:
+      <<: *env
+      SERVICE_REGISTER_IP: ${BACKEND_PREFIX:-172.30.15}.20
+      MALL_CART_WRITE_URL: http://cart:8080
+      MALL_SEARCH_URL: http://search:8080
+      R15_PROXY_IP: ${R15_PROXY_IP:?set fixed nginx entry-network IP}
+    volumes: [gateway-logs:/app/logs]
+    networks:
+      backend: {ipv4_address: '${BACKEND_PREFIX:-172.30.15}.20'}
+      entry: {ipv4_address: '${ENTRY_PREFIX:-172.31.240}.20'}
+      telemetry: {}
+    depends_on:
+      auth: {condition: service_healthy}
+      cart: {condition: service_healthy}
+      search: {condition: service_healthy}
+  nginx:
+    <<: *runtime
+    image: mall-rebuild/nginx:${APP_VERSION:?set version}
+    build:
+      context: ../..
+      dockerfile: deploy/r15/Dockerfile.nginx
+      args: {NGINX_IMAGE: '${NGINX_IMAGE}'}
+    ports: ['127.0.0.1:${WEB_PORT:-18080}:8080']
+    networks:
+      edge: {}
+      entry: {ipv4_address: '${R15_PROXY_IP:?set nginx entry-network IP}'}
+    read_only: true
+    tmpfs: ['/tmp:size=32m,mode=1777']
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    depends_on: {gateway: {condition: service_healthy}}
+
+networks:
+  backend:
+    internal: true
+    ipam: {config: [{subnet: '${BACKEND_PREFIX:-172.30.15}.0/24'}]}
+  entry:
+    internal: true
+    ipam: {config: [{subnet: '${ENTRY_PREFIX:-172.31.240}.0/24'}]}
+  telemetry: {internal: true}
+  edge: {}
+volumes:
+  mysql-data: {}
+  redis-data: {}
+  rabbit-data: {}
+  nacos-data: {}
+  nacos-logs: {}
+  es-data: {name: '${ES_VOLUME_NAME:?set isolated ES volume}'}
+  export-data: {name: '${EXPORT_VOLUME_NAME:?set isolated export volume}'}
+  admin-logs: {}
+  member-logs: {}
+  cart-logs: {}
+  auth-logs: {}
+  search-logs: {}
+  gateway-logs: {}

@@ -1,0 +1,36 @@
+services:
+  mysql:
+    image: mysql:8.0.34
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?fill .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?fill .env}
+      MYSQL_USER: ${MYSQL_USER:?fill .env}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?fill .env}
+      TZ: UTC
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'mysqladmin ping -h 127.0.0.1 -uroot -p"$$MYSQL_ROOT_PASSWORD" --silent']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    networks: [backend]
+  redis:
+    image: redis:7.2.4
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?fill .env}
+    command: [ "redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?fill .env}" ]
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    networks: [ backend ]
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  redis-data:

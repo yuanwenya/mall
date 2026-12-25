@@ -1,0 +1,34 @@
+services:
+  prometheus:
+    image: ${PROMETHEUS_IMAGE:-prom/prometheus:v3.4.1}
+    profiles: [monitor]
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    command: [--config.file=/etc/prometheus/prometheus.yml, --storage.tsdb.retention.time=7d]
+    ports: ['127.0.0.1:19090:9090']
+    networks: [telemetry]
+    mem_limit: 512m
+    restart: unless-stopped
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana:12.0.1}
+    profiles: [monitor]
+    environment:
+      GF_SECURITY_ADMIN_USER: mall_monitor
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?prepare .env.r15}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+    volumes:
+      - ./monitoring/datasource.yml:/etc/grafana/provisioning/datasources/mall.yml:ro
+      - ./monitoring/dashboard-provider.yml:/etc/grafana/provisioning/dashboards/mall.yml:ro
+      - ./monitoring/mall.json:/var/lib/grafana/dashboards/mall.json:ro
+      - grafana-data:/var/lib/grafana
+    ports: ['127.0.0.1:13000:3000']
+    networks: [telemetry]
+    mem_limit: 512m
+    restart: unless-stopped
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+volumes:
+  prometheus-data: {}
+  grafana-data: {}

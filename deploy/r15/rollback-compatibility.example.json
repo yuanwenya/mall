@@ -1,0 +1,7 @@
+{
+  "target_version": "replace-with-frozen-old-version",
+  "database_compatibility_verified": false,
+  "current_flyway_sha256": "replace-with-reviewed-current-history-digest",
+  "backup_reference": "replace-with-verified-backup-location",
+  "review_notes": "Explain schema, message schemaVersion, consumer idempotency, ES alias and export compatibility. Never set true before review."
+}

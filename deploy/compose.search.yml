@@ -1,0 +1,16 @@
+# Isolated local-learning ES only; append to the existing Compose files.
+services:
+  elasticsearch:
+    build: ./elasticsearch
+    image: mall-rebuild/elasticsearch:8.18.8-smartcn
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports: ["127.0.0.1:19200:9200"]
+    volumes: [search-es-data:/usr/share/elasticsearch/data]
+    networks: [backend]
+    restart: unless-stopped
+volumes:
+  search-es-data:
+

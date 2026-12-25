@@ -1,0 +1,373 @@
+{
+  "uid": "mall-r15",
+  "title": "Mall R15 Learning",
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "15s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP requests per second",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(application) (rate(http_server_requests_seconds_count[5m]))",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "HTTP 5xx fraction (not business-code success)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(application) (rate(http_server_requests_seconds_count{status=~\"5..\"}[5m])) / clamp_min(sum by(application) (rate(http_server_requests_seconds_count[5m])), 0.001)",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "HTTP P95 seconds",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95,sum by(le,application) (rate(http_server_requests_seconds_bucket[5m])))",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "JVM heap used bytes",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(application) (jvm_memory_used_bytes{area=\"heap\"})",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "JVM GC pause seconds per second",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by(application) (rate(jvm_gc_pause_seconds_sum[5m]))",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Live JVM threads",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "jvm_threads_live_threads",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Hikari active / pending",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "hikaricp_connections_active or hikaricp_connections_pending",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Export queue / active / rejected cumulative",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"mall_export_(queue_size|active|rejected)\"}",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Outbox pending",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mall_backlog_outbox_pending",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Outbox oldest age seconds",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mall_backlog_outbox_oldest_seconds",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Dead outbox / inbox / search work",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{__name__=~\"mall_backlog_(outbox_dead|inbox_dead|search_dead)\"}",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Inbox retries and overdue unpaid orders",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mall_backlog_inbox_retry or mall_backlog_order_expired",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Search pending / version gap",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mall_backlog_search_pending or mall_backlog_search_version_gap",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Unfinished refund compensation",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mall_backlog_refund_pending",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Backlog sampler up / sample age",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "mall_backlog_sample_up or mall_backlog_sample_age_seconds",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Circuit state and gateway protection events",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mall-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "resilience4j_circuitbreaker_state or mall_gateway_rate_total",
+          "legendFormat": "{{application}} {{instance}} {{__name__}}"
+        }
+      ]
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "tags": [
+    "mall",
+    "learning",
+    "r15"
+  ]
+}

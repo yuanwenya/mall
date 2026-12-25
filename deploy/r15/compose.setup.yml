@@ -1,0 +1,7 @@
+# Temporary initialization only. Do not combine with the final deployment command.
+services:
+  nacos:
+    ports:
+      - '127.0.0.1:28880:8080'
+      - '127.0.0.1:28848:8848'
+      - '127.0.0.1:29848:9848'

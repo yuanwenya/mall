@@ -1,0 +1,23 @@
+groups:
+  - name: mall-learning
+    rules:
+      - alert: MallScrapeUnavailable
+        expr: up{job="mall-jvm"} == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: 'Mall management scrape is unavailable'}
+      - alert: MallBacklogSamplingFailed
+        expr: mall_backlog_sample_up == 0
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: 'Backlog sample failed; do not interpret old gauges as current'}
+      - alert: MallDeadEvents
+        expr: mall_backlog_outbox_dead > 0 or mall_backlog_inbox_dead > 0 or mall_backlog_search_dead > 0
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: 'Dead events require explicit investigation'}
+      - alert: MallOldOutbox
+        expr: mall_backlog_outbox_oldest_seconds > 120
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: 'Old pending outbox work detected'}
