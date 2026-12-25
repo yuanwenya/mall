@@ -1,0 +1,17 @@
+.git
+.idea
+.run
+**/.env
+**/.env.*
+**/http-client.private.env.json
+**/__pycache__
+**/*.hprof
+**/*.log
+**/*.sql.gz
+deploy/r15/private
+deploy/r15/releases
+deploy/r15/backups
+var
+**/node_modules
+**/target/*
+!**/target/app.jar
