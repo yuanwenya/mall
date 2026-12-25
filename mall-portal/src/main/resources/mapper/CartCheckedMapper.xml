@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.CartCheckedMapper">
+    <resultMap id="cartItem" type="com.yuan.mallportal.member.model.CartItem">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="member_id" javaType="_long"/>
+            <arg column="sku_id" javaType="_long"/>
+            <arg column="quantity" javaType="_int"/>
+            <arg column="checked" javaType="_int"/>
+            <arg column="version" javaType="_long"/>
+        </constructor>
+    </resultMap>
+    <select id="selectOwnedForUpdate" resultMap="cartItem">
+        SELECT id, member_id, sku_id, quantity, checked, version
+        FROM oms_cart_item
+        WHERE id = #{cartItemId} AND member_id = #{memberId} AND delete_status = 0
+        FOR UPDATE
+    </select>
+    <update id="updateChecked">
+        UPDATE oms_cart_item c
+        JOIN ums_member_account m ON m.id = c.member_id
+        SET c.checked = #{checked}, c.version = c.version + 1
+        WHERE c.id = #{cartItemId} AND c.member_id = #{memberId} AND c.delete_status = 0
+          AND c.version = #{version} AND c.version &lt; 9223372036854775807
+          AND m.status = 1 AND m.auth_version = #{authVersion}
+          AND #{checked} IN (0, 1)
+    </update>
+</mapper>

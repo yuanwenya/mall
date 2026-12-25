@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.MemberCouponQueryMapper">
+    <resultMap id="listItem" type="com.yuan.mallportal.member.model.MemberCouponListItem">
+        <constructor>
+            <idArg column="member_coupon_id" javaType="_long"/>
+            <arg column="coupon_id" javaType="_long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="state" javaType="com.yuan.mallportal.pricing.MemberCoupon$State"/>
+            <arg column="scope_type" javaType="java.lang.String"/>
+            <arg column="minimum_amount" javaType="java.math.BigDecimal"/>
+            <arg column="discount_amount" javaType="java.math.BigDecimal"/>
+            <arg column="enabled" javaType="_int"/>
+            <arg column="starts_at_utc" javaType="java.time.LocalDateTime"/>
+            <arg column="expires_at_utc" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+    <select id="countOwned" resultType="_long">
+        SELECT COUNT(*) FROM sms_member_coupon WHERE member_id = #{memberId}
+    </select>
+    <select id="selectOwnedPage" resultMap="listItem">
+        SELECT mc.id AS member_coupon_id, mc.coupon_id, ct.name, mc.state, ct.scope_type,
+               ct.minimum_amount, ct.discount_amount, ct.enabled, ct.starts_at_utc, ct.expires_at_utc
+        FROM sms_member_coupon mc
+        JOIN sms_coupon_template ct ON ct.id = mc.coupon_id
+        WHERE mc.member_id = #{memberId}
+        ORDER BY mc.id DESC LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>

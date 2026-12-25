@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.mapper.CheckoutSkuMapper">
+    <resultMap id="skuQuoteResult" type="com.yuan.mallportal.pricing.SkuQuote">
+        <constructor>
+            <idArg column="sku_id" javaType="_long"/>
+            <arg column="unit_price" javaType="java.math.BigDecimal"/>
+            <arg column="available_stock" javaType="_int"/>
+        </constructor>
+    </resultMap>
+    <select id="selectSellableByIds" resultMap="skuQuoteResult">
+        SELECT s.id AS sku_id, s.price AS unit_price,
+               (s.stock - s.lock_stock) AS available_stock
+        FROM pms_sku_stock s
+        JOIN pms_product p ON p.id = s.product_id
+        WHERE s.status = 1
+          AND p.publish_status = 1
+          AND p.delete_status = 0
+        <choose>
+            <when test="skuIds != null and skuIds.size() > 0">
+                AND s.id IN
+                <foreach collection="skuIds" item="skuId" open="(" separator="," close=")">
+                    #{skuId}
+                </foreach>
+            </when>
+            <otherwise>
+                AND 1 = 0
+            </otherwise>
+        </choose>
+    </select>
+</mapper>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.CartSkuChangeMapper">
+    <resultMap id="cartItem" type="com.yuan.mallportal.member.model.CartItem">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="member_id" javaType="_long"/>
+            <arg column="sku_id" javaType="_long"/>
+            <arg column="quantity" javaType="_int"/>
+            <arg column="checked" javaType="_int"/>
+            <arg column="version" javaType="_long"/>
+        </constructor>
+    </resultMap>
+    <select id="selectOwnedItemForUpdate" resultMap="cartItem">
+        SELECT id, member_id, sku_id, quantity, checked, version FROM oms_cart_item
+        WHERE id = #{cartItemId} AND member_id = #{memberId} AND delete_status = 0
+        FOR UPDATE
+    </select>
+    <select id="selectTargetProduct" resultType="java.lang.Long">
+        SELECT p.id FROM pms_sku_stock old_sku
+        JOIN pms_sku_stock target ON target.product_id = old_sku.product_id
+        JOIN pms_product p ON p.id = target.product_id
+        WHERE old_sku.id = #{sourceSkuId} AND target.id = #{targetSkuId}
+          AND target.status = 1 AND p.publish_status = 1 AND p.delete_status = 0
+    </select>
+    <update id="deleteSource">
+        UPDATE oms_cart_item SET delete_status = 1
+        WHERE id = #{cartItemId} AND member_id = #{memberId}
+          AND version = #{version} AND delete_status = 0
+    </update>
+    <insert id="insertTarget">
+        INSERT INTO oms_cart_item (member_id, sku_id, quantity, checked, version)
+        SELECT m.id, target.id, #{quantity}, #{checked}, 0
+        FROM ums_member_account m
+        JOIN pms_sku_stock old_sku ON old_sku.id = #{sourceSkuId}
+        JOIN pms_sku_stock target ON target.id = #{targetSkuId} AND target.product_id = old_sku.product_id
+        JOIN pms_product p ON p.id = target.product_id
+        WHERE m.id = #{memberId} AND m.status = 1 AND m.auth_version = #{authVersion}
+          AND target.status = 1 AND p.publish_status = 1 AND p.delete_status = 0
+          AND #{quantity} BETWEEN 1 AND 999 AND #{checked} IN (0, 1)
+    </insert>
+</mapper>

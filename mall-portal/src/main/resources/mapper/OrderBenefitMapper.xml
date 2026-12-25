@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.OrderBenefitMapper">
+    <update id="holdCoupon">
+        UPDATE sms_member_coupon mc
+        JOIN sms_coupon_template ct ON ct.id = mc.coupon_id
+        JOIN ums_member_account m ON m.id = mc.member_id
+        JOIN oms_order o ON o.id = #{orderId} AND o.member_id = mc.member_id
+        SET mc.state = 'HELD', mc.held_order_id = #{orderId}
+        WHERE mc.id = #{memberCouponId} AND mc.member_id = #{memberId}
+          AND mc.state = 'AVAILABLE' AND mc.held_order_id IS NULL
+          AND m.status = 1 AND m.auth_version = #{authVersion}
+          AND o.status = 0 AND o.member_coupon_id = mc.id
+          AND ct.enabled = 1 AND ct.starts_at_utc &lt;= #{nowUtc} AND ct.expires_at_utc &gt; #{nowUtc}
+    </update>
+    <update id="freezePoints">
+        UPDATE ums_member_account m
+        JOIN oms_order o ON o.id = #{orderId} AND o.member_id = m.id
+        SET m.frozen_points = m.frozen_points + #{points}
+        WHERE m.id = #{memberId} AND m.status = 1 AND m.auth_version = #{authVersion}
+          AND o.status = 0 AND o.used_points = #{points}
+          AND #{points} &gt; 0 AND MOD(#{points}, 100) = 0
+          AND m.integration_points - m.frozen_points &gt;= #{points}
+    </update>
+    <insert id="insertPointsHold">
+        INSERT INTO oms_order_integration_hold (order_id, member_id, points, state, created_at_utc)
+        SELECT o.id, o.member_id, #{points}, 'HELD', #{nowUtc}
+        FROM oms_order o
+        WHERE o.id = #{orderId} AND o.member_id = #{memberId} AND o.status = 0
+          AND o.used_points = #{points} AND #{points} &gt; 0 AND MOD(#{points}, 100) = 0
+    </insert>
+</mapper>

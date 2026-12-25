@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.MemberAccountMapper">
+    <resultMap id="credentials" type="com.yuan.mallportal.member.model.MemberCredentials">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="password_hash" javaType="java.lang.String"/>
+            <arg column="status" javaType="_int"/>
+            <arg column="auth_version" javaType="_long"/>
+        </constructor>
+    </resultMap>
+    <resultMap id="account" type="com.yuan.mallportal.member.model.MemberAccount">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="username" javaType="java.lang.String"/>
+            <arg column="status" javaType="_int"/>
+            <arg column="integration_points" javaType="_long"/>
+            <arg column="auth_version" javaType="_long"/>
+        </constructor>
+    </resultMap>
+    <select id="selectCredentialsByUsername" resultMap="credentials">
+        SELECT id, username, password_hash, status, auth_version
+        FROM ums_member_account WHERE username = #{username}
+    </select>
+    <select id="selectAccountById" resultMap="account">
+        SELECT id, username, status, integration_points - frozen_points AS integration_points, auth_version
+        FROM ums_member_account WHERE id = #{id}
+    </select>
+    <update id="changePasswordAndAdvanceVersion">
+        UPDATE ums_member_account
+        SET password_hash = #{passwordHash}, auth_version = auth_version + 1
+        WHERE id = #{id} AND status = 1 AND auth_version = #{expectedVersion}
+          AND auth_version &lt; 9223372036854775807
+    </update>
+    <insert id="insertAccount">
+        INSERT INTO ums_member_account (username, password_hash)
+        VALUES (#{username}, #{passwordHash})
+    </insert>
+</mapper>

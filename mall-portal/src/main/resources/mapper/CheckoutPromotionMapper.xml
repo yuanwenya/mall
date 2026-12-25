@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.mapper.CheckoutPromotionMapper">
+    <resultMap id="promotionResult" type="com.yuan.mallportal.pricing.SkuPromotion">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="sku_id" javaType="_long"/>
+            <arg column="promotion_type" javaType="com.yuan.mallportal.pricing.PromotionType"/>
+            <arg column="min_quantity" javaType="java.lang.Integer"/>
+            <arg column="discount_rate" javaType="java.math.BigDecimal"/>
+            <arg column="threshold_amount" javaType="java.math.BigDecimal"/>
+            <arg column="reduction_amount" javaType="java.math.BigDecimal"/>
+        </constructor>
+    </resultMap>
+    <select id="selectActiveBySkuIds" resultMap="promotionResult">
+        SELECT id, sku_id, promotion_type, min_quantity, discount_rate,
+               threshold_amount, reduction_amount
+        FROM sms_sku_promotion
+        WHERE enabled = 1
+          AND starts_at &lt;= CURRENT_TIMESTAMP(3)
+          AND ends_at &gt; CURRENT_TIMESTAMP(3)
+        <choose>
+            <when test="skuIds != null and skuIds.size() > 0">
+                AND sku_id IN
+                <foreach collection="skuIds" item="skuId" open="(" separator="," close=")">
+                    #{skuId}
+                </foreach>
+            </when>
+            <otherwise>
+                AND 1 = 0
+            </otherwise>
+        </choose>
+    </select>
+</mapper>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.MemberCartAddMapper">
+    <resultMap id="cartItem" type="com.yuan.mallportal.member.model.CartItem">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="member_id" javaType="_long"/>
+            <arg column="sku_id" javaType="_long"/>
+            <arg column="quantity" javaType="_int"/>
+            <arg column="checked" javaType="_int"/>
+            <arg column="version" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <!-- Serializes this member's add requests until the surrounding transaction ends. -->
+    <select id="lockActiveMember" resultType="java.lang.Long">
+        SELECT id FROM ums_member_account
+        WHERE id = #{memberId} AND status = 1 AND auth_version = #{authVersion}
+        FOR UPDATE
+    </select>
+
+    <select id="selectItemForUpdate" resultMap="cartItem">
+        SELECT id, member_id, sku_id, quantity, checked, version
+        FROM oms_cart_item
+        WHERE member_id = #{memberId} AND sku_id = #{skuId} AND delete_status = 0
+        FOR UPDATE
+    </select>
+
+    <update id="incrementQuantity">
+        UPDATE oms_cart_item c
+        JOIN ums_member_account m ON m.id = c.member_id
+        JOIN pms_sku_stock s ON s.id = c.sku_id
+        JOIN pms_product p ON p.id = s.product_id
+        SET c.quantity = c.quantity + #{quantity}, c.version = c.version + 1
+        WHERE c.member_id = #{memberId} AND c.sku_id = #{skuId} AND c.delete_status = 0
+          AND m.status = 1 AND m.auth_version = #{authVersion}
+          AND s.status = 1 AND p.publish_status = 1 AND p.delete_status = 0
+          AND #{quantity} BETWEEN 1 AND 999
+          AND c.quantity &lt;= 999 - #{quantity}
+          AND c.version &lt; 9223372036854775807
+    </update>
+
+    <insert id="insertItem">
+        INSERT INTO oms_cart_item (member_id, sku_id, quantity, checked, version)
+        SELECT m.id, s.id, #{quantity}, 1, 0
+        FROM ums_member_account m
+        JOIN pms_sku_stock s ON s.id = #{skuId}
+        JOIN pms_product p ON p.id = s.product_id
+        WHERE m.id = #{memberId} AND m.status = 1 AND m.auth_version = #{authVersion}
+          AND s.status = 1 AND p.publish_status = 1 AND p.delete_status = 0
+          AND #{quantity} BETWEEN 1 AND 999
+    </insert>
+</mapper>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.OrderStockMapper">
+    <update id="reserveSellable">
+        UPDATE pms_sku_stock s
+        JOIN pms_product p ON p.id = s.product_id
+        SET s.lock_stock = s.lock_stock + #{quantity}, s.version = s.version + 1
+        WHERE s.id = #{skuId} AND #{quantity} BETWEEN 1 AND 999
+          AND s.status = 1 AND p.publish_status = 1 AND p.delete_status = 0
+          AND s.stock - s.lock_stock >= #{quantity}
+          AND s.version &lt; 9223372036854775807
+    </update>
+</mapper>

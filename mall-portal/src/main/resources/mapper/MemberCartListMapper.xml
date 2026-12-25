@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.MemberCartListMapper">
+    <resultMap id="cartItem" type="com.yuan.mallportal.member.model.CartItem">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="member_id" javaType="_long"/>
+            <arg column="sku_id" javaType="_long"/>
+            <arg column="quantity" javaType="_int"/>
+            <arg column="checked" javaType="_int"/>
+            <arg column="version" javaType="_long"/>
+        </constructor>
+    </resultMap>
+    <select id="selectByMemberId" resultMap="cartItem">
+        SELECT id, member_id, sku_id, quantity, checked, version
+        FROM oms_cart_item
+        WHERE member_id = #{memberId} AND delete_status = 0
+        ORDER BY id
+    </select>
+</mapper>

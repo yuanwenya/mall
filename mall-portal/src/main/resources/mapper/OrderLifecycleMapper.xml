@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.lifecycle.OrderLifecycleMapper">
+<resultMap id="order" type="com.yuan.mallportal.lifecycle.OrderState"><constructor><arg column="id" javaType="_long"/><arg column="member_id" javaType="_long"/><arg column="order_sn" javaType="java.lang.String"/><arg column="status" javaType="_int"/><arg column="pay_amount" javaType="java.math.BigDecimal"/><arg column="member_coupon_id" javaType="java.lang.Long"/><arg column="used_points" javaType="_long"/><arg column="expire_at" javaType="java.time.LocalDateTime"/><arg column="provider_payment_id" javaType="java.lang.String"/></constructor></resultMap>
+<resultMap id="payment" type="com.yuan.mallportal.lifecycle.PaymentRecord"><constructor><arg column="id" javaType="_long"/><arg column="event_id" javaType="java.lang.String"/><arg column="payment_id" javaType="java.lang.String"/><arg column="order_id" javaType="_long"/><arg column="fingerprint" javaType="java.lang.String"/><arg column="outcome" javaType="java.lang.String"/></constructor></resultMap>
+<resultMap id="refund" type="com.yuan.mallportal.lifecycle.RefundTask"><constructor><arg column="id" javaType="_long"/><arg column="order_id" javaType="_long"/><arg column="payment_id" javaType="java.lang.String"/><arg column="amount" javaType="java.math.BigDecimal"/><arg column="attempts" javaType="_int"/><arg column="claim_token" javaType="java.lang.String"/></constructor></resultMap>
+<resultMap id="line" type="com.yuan.mallportal.lifecycle.StockLine"><constructor><arg column="sku_id" javaType="_long"/><arg column="quantity" javaType="_int"/></constructor></resultMap>
+<select id="findById" resultMap="order">SELECT id,member_id,order_sn,status,pay_amount,member_coupon_id,used_points,expire_at,provider_payment_id FROM oms_order WHERE id=#{id}</select>
+<select id="findBySn" resultMap="order">SELECT id,member_id,order_sn,status,pay_amount,member_coupon_id,used_points,expire_at,provider_payment_id FROM oms_order WHERE order_sn=#{sn}</select>
+<select id="lockMember" resultType="java.lang.Long">SELECT id FROM ums_member_account WHERE id=#{memberId} FOR UPDATE</select>
+<select id="lockOrder" resultMap="order">SELECT id,member_id,order_sn,status,pay_amount,member_coupon_id,used_points,expire_at,provider_payment_id FROM oms_order WHERE id=#{id} FOR UPDATE</select>
+<select id="items" resultMap="line">SELECT sku_id,quantity FROM oms_order_item WHERE order_id=#{id} ORDER BY sku_id</select>
+<update id="markPaid">UPDATE oms_order SET status=1,pay_time=#{now},provider_payment_id=#{paymentId} WHERE id=#{id} AND status=0</update>
+<update id="markCancelled">UPDATE oms_order SET status=4,cancel_time=#{now} WHERE id=#{id} AND status=0</update>
+<update id="consumeStock">UPDATE pms_sku_stock SET stock=stock-#{quantity},lock_stock=lock_stock-#{quantity},version=version+1
+ WHERE id=#{skuId} AND #{quantity} BETWEEN 1 AND 999 AND stock&gt;=#{quantity} AND lock_stock&gt;=#{quantity} AND version&lt;9223372036854775807</update>
+<update id="releaseStock">UPDATE pms_sku_stock SET lock_stock=lock_stock-#{quantity},version=version+1
+ WHERE id=#{skuId} AND #{quantity} BETWEEN 1 AND 999 AND lock_stock&gt;=#{quantity} AND version&lt;9223372036854775807</update>
+<update id="useCoupon">UPDATE sms_member_coupon SET state='USED' WHERE id=#{couponId} AND member_id=#{memberId} AND state='HELD' AND held_order_id=#{id}</update>
+<update id="releaseCoupon">UPDATE sms_member_coupon SET state='AVAILABLE',held_order_id=NULL WHERE id=#{couponId} AND member_id=#{memberId} AND state='HELD' AND held_order_id=#{id}</update>
+<update id="settlePoints">UPDATE oms_order_integration_hold SET state=#{state} WHERE order_id=#{id} AND member_id=#{memberId} AND points=#{points} AND state='HELD' AND #{state} IN ('USED','RELEASED')</update>
+<update id="deductPoints">UPDATE ums_member_account SET integration_points=integration_points-#{points},frozen_points=frozen_points-#{points}
+ WHERE id=#{memberId} AND #{points}&gt;0 AND integration_points&gt;=#{points} AND frozen_points&gt;=#{points}</update>
+<update id="unfreezePoints">UPDATE ums_member_account SET frozen_points=frozen_points-#{points} WHERE id=#{memberId} AND #{points}&gt;0 AND frozen_points&gt;=#{points}</update>
+<select id="paymentByEvent" resultMap="payment">SELECT id,event_id,payment_id,order_id,fingerprint,outcome FROM payment_notification WHERE event_id=#{eventId}</select>
+<select id="paymentById" resultMap="payment">SELECT id,event_id,payment_id,order_id,fingerprint,outcome FROM payment_notification WHERE payment_id=#{paymentId}</select>
+<insert id="insertPayment">INSERT INTO payment_notification(event_id,payment_id,order_id,fingerprint,fact_payload,outcome,received_at_utc)
+ VALUES(#{fact.eventId},#{fact.paymentId},#{id},#{hash},
+ JSON_OBJECT('eventId',#{fact.eventId},'paymentId',#{fact.paymentId},'orderSn',#{fact.orderSn},
+ 'merchant',#{fact.merchant},'currency',#{fact.currency},'amount',#{fact.amount},'paidAtUtc',#{fact.paidAtUtc}),#{outcome},#{now})</insert>
+<insert id="insertRefund">INSERT INTO payment_refund_task(order_id,payment_id,amount,next_attempt_at) VALUES(#{id},#{paymentId},#{amount},#{now})</insert>
+<insert id="appendEvent"><bind name="requestTrace" value="@com.yuan.mallportal.deployment.TraceScope@current()"/>
+ INSERT INTO outbox_event(event_id,producer,aggregate_type,aggregate_id,aggregate_version,event_type,payload,state,attempts,next_attempt_at,created_at,updated_at,trace_id)
+ VALUES(#{eventId},'mall-portal','ORDER',#{id},1,#{type},JSON_OBJECT('orderId',#{id}),'NEW',0,#{now},#{now},#{now},#{requestTrace})</insert>
+<resultMap id="expiryCandidate" type="com.yuan.mallportal.lifecycle.ExpiredOrderCandidate"><constructor><arg column="id" javaType="_long"/><arg column="expire_at" javaType="java.time.LocalDateTime"/></constructor></resultMap>
+<sql id="expiryWindow">
+ status=0 AND expire_at&lt;=#{cutoff} AND id&lt;=#{upper}
+ <if test="afterExpiry != null">AND (expire_at&gt;#{afterExpiry} OR (expire_at=#{afterExpiry} AND id&gt;#{afterId}))</if>
+</sql>
+<select id="maxOrderId" resultType="_long">SELECT COALESCE(MAX(id),0) FROM oms_order</select>
+<select id="expiredPage" resultMap="expiryCandidate">SELECT id,expire_at FROM oms_order WHERE <include refid="expiryWindow"/> ORDER BY expire_at,id LIMIT #{limit}</select>
+<select id="hasExpiredAfter" resultType="_boolean">SELECT EXISTS(SELECT 1 FROM oms_order WHERE <include refid="expiryWindow"/> LIMIT 1)</select>
+<select id="dueRefund" resultMap="refund">SELECT id,order_id,payment_id,amount,attempts,claim_token FROM payment_refund_task
+ WHERE (state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now}) OR (state='PROCESSING' AND lease_until&lt;=#{now})
+ ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED</select>
+<update id="claimRefund">UPDATE payment_refund_task SET state='PROCESSING',attempts=attempts+1,claim_token=#{token},lease_until=#{lease}
+ WHERE id=#{id} AND ((state IN ('PENDING','RETRY') AND next_attempt_at&lt;=#{now}) OR (state='PROCESSING' AND lease_until&lt;=#{now}))</update>
+<update id="finishRefund">UPDATE payment_refund_task SET state=#{state},next_attempt_at=#{next},last_error=#{error},lease_until=NULL
+ WHERE id=#{id} AND state='PROCESSING' AND claim_token=#{token}</update>
+<update id="deadRefund">UPDATE payment_refund_task SET state='DEAD',lease_until=NULL,last_error='retry limit reached' WHERE id=#{id}</update>
+</mapper>

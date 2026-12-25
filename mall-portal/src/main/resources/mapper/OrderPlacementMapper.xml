@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.OrderPlacementMapper">
+    <resultMap id="placedOrder" type="com.yuan.mallportal.member.model.PlacedOrderRow">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="member_id" javaType="_long"/>
+            <arg column="order_sn" javaType="java.lang.String"/>
+            <arg column="request_hash" javaType="java.lang.String"/>
+            <arg column="status" javaType="_int"/>
+            <arg column="pay_amount" javaType="java.math.BigDecimal"/>
+            <arg column="expire_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="lockMember" resultType="java.lang.Long">
+        SELECT id FROM ums_member_account
+        WHERE id = #{memberId} AND status = 1 AND auth_version = #{authVersion}
+        FOR UPDATE
+    </select>
+
+    <select id="findByKey" resultMap="placedOrder">
+        SELECT id, member_id, order_sn, request_hash, status, pay_amount, expire_at
+        FROM oms_order
+        WHERE member_id = #{memberId} AND request_key = #{requestKey}
+        FOR UPDATE
+    </select>
+
+    <select id="lockCheckedCart" resultMap="com.yuan.mallportal.member.mapper.MemberCartMapper.cartItem">
+        SELECT id, member_id, sku_id, quantity, checked, version
+        FROM oms_cart_item
+        WHERE member_id = #{memberId} AND checked = 1 AND delete_status = 0
+        ORDER BY id LIMIT 101
+        FOR UPDATE
+    </select>
+
+    <update id="deleteCartRow">
+        UPDATE oms_cart_item SET delete_status = 1
+        WHERE member_id = #{memberId} AND id = #{id} AND version = #{version}
+          AND checked = 1 AND delete_status = 0
+    </update>
+
+    <insert id="insertTimeout">
+        <bind name="requestTrace" value="@com.yuan.mallportal.deployment.TraceScope@current()"/>
+        INSERT INTO outbox_event
+            (event_id, producer, aggregate_type, aggregate_id, aggregate_version, event_type,
+             payload, state, attempts, next_attempt_at, created_at, updated_at, trace_id)
+        VALUES (#{eventId}, 'mall-portal', 'ORDER', #{orderId}, 0, 'ORDER_TIMEOUT',
+                JSON_OBJECT('orderId', #{orderId}), 'NEW', 0, #{nowUtc}, #{nowUtc}, #{nowUtc}, #{requestTrace})
+    </insert>
+</mapper>

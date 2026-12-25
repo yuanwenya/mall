@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.messaging.MessagingDao">
+ <resultMap id="outbox" type="com.yuan.mallportal.messaging.OutboxMessage">
+  <constructor><arg column="id" javaType="_long"/><arg column="event_id" javaType="java.lang.String"/><arg column="aggregate_id" javaType="_long"/><arg column="aggregate_version" javaType="_long"/><arg column="event_type" javaType="java.lang.String"/><arg column="payload" javaType="java.lang.String"/><arg column="attempts" javaType="_int"/><arg column="created_at" javaType="java.time.LocalDateTime"/><arg column="order_expire_at" javaType="java.time.LocalDateTime"/><arg column="publish_attempt_id" javaType="java.lang.String"/><arg column="trace_id" javaType="java.lang.String"/></constructor>
+ </resultMap>
+ <resultMap id="receipt" type="com.yuan.mallportal.messaging.InboxReceipt"><constructor><arg column="payload_hash" javaType="java.lang.String"/><arg column="state" javaType="java.lang.String"/></constructor></resultMap>
+ <resultMap id="failure" type="com.yuan.mallportal.messaging.FailedMessage"><constructor><arg column="failure_key" javaType="java.lang.String"/><arg column="consumer_name" javaType="java.lang.String"/><arg column="raw_body" javaType="_byte[]"/><arg column="attempts" javaType="_int"/><arg column="claim_token" javaType="java.lang.String"/></constructor></resultMap>
+ <sql id="scope">producer='mall-portal' AND aggregate_type='ORDER' AND event_type IN ('ORDER_TIMEOUT','ORDER_PAID','ORDER_CANCELLED','REFUND_REQUIRED')</sql>
+ <select id="nextOutbox" resultMap="outbox">
+ SELECT e.id,e.event_id,e.aggregate_id,e.aggregate_version,e.event_type,e.payload,e.attempts,e.created_at,e.publish_attempt_id,e.trace_id,
+ (SELECT o.expire_at FROM oms_order o WHERE o.id=e.aggregate_id) AS order_expire_at
+ FROM outbox_event e WHERE <include refid="scope"/> AND
+ ((state IN ('NEW','RETRY') AND next_attempt_at&lt;=#{now}) OR (state='PROCESSING' AND lease_until&lt;=#{now}))
+ ORDER BY next_attempt_at,id LIMIT 1 FOR UPDATE SKIP LOCKED
+ </select>
+ <update id="claimOutbox">
+ UPDATE outbox_event SET state='PROCESSING',attempts=attempts+1,lease_owner=#{token},publish_attempt_id=#{token},lease_until=#{lease},updated_at=#{now}
+ WHERE id=#{id} AND <include refid="scope"/> AND
+ ((state IN ('NEW','RETRY') AND next_attempt_at&lt;=#{now}) OR (state='PROCESSING' AND lease_until&lt;=#{now}))
+ </update>
+ <update id="finishOutbox">
+ UPDATE outbox_event SET state=#{state},next_attempt_at=#{next},last_error=#{error},lease_until=NULL,lease_owner=NULL,updated_at=UTC_TIMESTAMP(3)
+ WHERE id=#{id} AND <include refid="scope"/> AND state='PROCESSING' AND publish_attempt_id=#{token}
+ </update>
+ <update id="deadOutbox">UPDATE outbox_event SET state='DEAD',lease_until=NULL,lease_owner=NULL,last_error='publish retry limit',updated_at=#{now} WHERE id=#{id} AND <include refid="scope"/></update>
+ <insert id="receive">
+ INSERT INTO inbox_event(consumer_name,event_id,payload_hash,payload,state,attempts,updated_at)
+ VALUES(#{consumer},#{id},#{hash},#{payload},'RECEIVED',0,#{now})
+ ON DUPLICATE KEY UPDATE event_id=inbox_event.event_id
+ </insert>
+ <select id="lockReceipt" resultMap="receipt">SELECT payload_hash,state FROM inbox_event WHERE consumer_name=#{consumer} AND event_id=#{id} FOR UPDATE</select>
+ <update id="completeReceipt">UPDATE inbox_event SET state='DONE',attempts=attempts+1,last_error=NULL,updated_at=#{now} WHERE consumer_name=#{consumer} AND event_id=#{id} AND state='RECEIVED'</update>
+ <insert id="saveFailure">
+ INSERT INTO inbox_failure(failure_key,consumer_name,raw_body,state,attempts,next_attempt_at,last_error,updated_at)
+ VALUES(#{key},#{consumer},#{body},#{state},0,#{next},#{error},#{now})
+ ON DUPLICATE KEY UPDATE updated_at=#{now}
+ </insert>
+ <select id="nextFailure" resultMap="failure">
+ SELECT failure_key,consumer_name,raw_body,attempts,claim_token FROM inbox_failure
+ WHERE (state='RETRY' AND next_attempt_at&lt;=#{now}) OR (state='PROCESSING' AND lease_until&lt;=#{now})
+ ORDER BY next_attempt_at,failure_key LIMIT 1 FOR UPDATE SKIP LOCKED
+ </select>
+ <update id="claimFailure">
+ UPDATE inbox_failure SET state='PROCESSING',attempts=attempts+1,claim_token=#{token},lease_until=#{lease},updated_at=#{now}
+ WHERE failure_key=#{key} AND ((state='RETRY' AND next_attempt_at&lt;=#{now}) OR (state='PROCESSING' AND lease_until&lt;=#{now}))
+ </update>
+ <update id="finishFailure">
+ UPDATE inbox_failure SET state=#{state},next_attempt_at=#{next},lease_until=NULL,last_error=#{error},updated_at=#{now}
+ WHERE failure_key=#{key} AND state='PROCESSING' AND claim_token=#{token}
+ </update>
+ <update id="deadFailure">UPDATE inbox_failure SET state='DEAD',lease_until=NULL,last_error='consume retry limit',updated_at=#{now} WHERE failure_key=#{key}</update>
+ <update id="replayOutbox">UPDATE outbox_event SET state='NEW',attempts=0,next_attempt_at=#{now},lease_until=NULL,lease_owner=NULL,publish_attempt_id=NULL,updated_at=#{now} WHERE id=#{id} AND <include refid="scope"/> AND state='DEAD'</update>
+ <update id="replayConfirmed">UPDATE outbox_event SET state='NEW',attempts=0,next_attempt_at=#{now},lease_until=NULL,lease_owner=NULL,publish_attempt_id=NULL,updated_at=#{now} WHERE id=#{id} AND <include refid="scope"/> AND state='SENT'</update>
+ <update id="replayFailure">UPDATE inbox_failure SET state='RETRY',attempts=0,next_attempt_at=#{now},lease_until=NULL,claim_token=NULL,updated_at=#{now} WHERE failure_key=#{key} AND state='DEAD'</update>
+</mapper>
+

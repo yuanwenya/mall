@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.MemberCartWriteMapper">
+    <update id="updateQuantity">
+        UPDATE oms_cart_item c
+        JOIN ums_member_account m ON m.id = c.member_id
+        SET c.quantity = #{quantity}, c.version = c.version + 1
+        WHERE c.id = #{cartItemId} AND c.member_id = #{memberId} AND c.delete_status = 0
+          AND c.version = #{expectedVersion} AND c.version &lt; 9223372036854775807
+          AND m.status = 1 AND m.auth_version = #{authVersion}
+    </update>
+</mapper>

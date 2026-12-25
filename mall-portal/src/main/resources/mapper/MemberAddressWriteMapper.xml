@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.MemberAddressWriteMapper">
+    <insert id="insertOwned">
+        INSERT INTO ums_member_receive_address
+            (member_id, name, phone_number, default_status, post_code, province, city, region, detail_address)
+        SELECT m.id, #{command.name}, #{command.phoneNumber}, #{command.defaultStatus}, #{command.postCode},
+               #{command.province}, #{command.city}, #{command.region}, #{command.detailAddress}
+        FROM ums_member_account m
+        WHERE m.id = #{memberId} AND m.status = 1 AND m.auth_version = #{authVersion}
+    </insert>
+</mapper>

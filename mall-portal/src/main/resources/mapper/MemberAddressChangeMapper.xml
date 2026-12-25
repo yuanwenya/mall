@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.MemberAddressChangeMapper">
+    <select id="lockActiveMember" resultType="java.lang.Long">
+        SELECT id FROM ums_member_account
+        WHERE id = #{memberId} AND status = 1 AND auth_version = #{authVersion}
+        FOR UPDATE
+    </select>
+    <select id="selectOwnedForUpdate" resultMap="com.yuan.mallportal.member.mapper.MemberAddressMapper.address">
+        SELECT id, member_id, name, phone_number, default_status, post_code, province, city, region, detail_address
+        FROM ums_member_receive_address
+        WHERE member_id = #{memberId} AND id = #{id}
+        FOR UPDATE
+    </select>
+    <update id="clearOtherDefaults">
+        UPDATE ums_member_receive_address SET default_status = 0
+        WHERE member_id = #{memberId} AND id != #{id} AND default_status = 1
+    </update>
+    <update id="updateOwned">
+        UPDATE ums_member_receive_address
+        SET name = #{command.name}, phone_number = #{command.phoneNumber},
+            default_status = #{command.defaultStatus}, post_code = #{command.postCode},
+            province = #{command.province}, city = #{command.city}, region = #{command.region},
+            detail_address = #{command.detailAddress}
+        WHERE member_id = #{memberId} AND id = #{id}
+    </update>
+    <delete id="deleteOwned">
+        DELETE FROM ums_member_receive_address WHERE member_id = #{memberId} AND id = #{id}
+    </delete>
+</mapper>

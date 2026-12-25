@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yuan.mallportal.member.mapper.MemberAddressMapper">
+    <resultMap id="address" type="com.yuan.mallportal.member.model.MemberReceiveAddress">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="member_id" javaType="_long"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="phone_number" javaType="java.lang.String"/>
+            <arg column="default_status" javaType="_int"/>
+            <arg column="post_code" javaType="java.lang.String"/>
+            <arg column="province" javaType="java.lang.String"/>
+            <arg column="city" javaType="java.lang.String"/>
+            <arg column="region" javaType="java.lang.String"/>
+            <arg column="detail_address" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+    <sql id="columns">
+        id, member_id, name, phone_number, default_status, post_code, province, city, region, detail_address
+    </sql>
+    <select id="selectByMemberId" resultMap="address">
+        SELECT <include refid="columns"/> FROM ums_member_receive_address
+        WHERE member_id = #{memberId}
+        ORDER BY default_status DESC, id ASC
+    </select>
+    <select id="selectOwned" resultMap="address">
+        SELECT <include refid="columns"/> FROM ums_member_receive_address
+        WHERE member_id = #{memberId} AND id = #{id}
+    </select>
+</mapper>
