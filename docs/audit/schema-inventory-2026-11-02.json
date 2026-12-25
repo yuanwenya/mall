@@ -1,0 +1,1357 @@
+{
+  "rebuild": {
+    "pms_product": {
+      "columns": [
+        "id",
+        "name",
+        "category_id",
+        "min_price",
+        "publish_status",
+        "delete_status",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "file": "mall/database/migration/V001_2__create_product.sql",
+      "alter_files": []
+    },
+    "pms_sku_stock": {
+      "columns": [
+        "id",
+        "product_id",
+        "sku_code",
+        "spec_json",
+        "price",
+        "stock",
+        "lock_stock",
+        "status",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "file": "mall/database/migration/V001_3__create_sku_stock.sql",
+      "alter_files": []
+    },
+    "pms_product_attribute": {
+      "columns": [
+        "id",
+        "category_id",
+        "name",
+        "type",
+        "required",
+        "input_type",
+        "sort"
+      ],
+      "file": "mall/database/migration/V001_5__create_product_attribute.sql",
+      "alter_files": []
+    },
+    "pms_product_attribute_option": {
+      "columns": [
+        "id",
+        "attribute_id",
+        "value",
+        "sort"
+      ],
+      "file": "mall/database/migration/V001_5__create_product_attribute.sql",
+      "alter_files": []
+    },
+    "pms_product_attribute_value": {
+      "columns": [
+        "id",
+        "product_id",
+        "attribute_id",
+        "value"
+      ],
+      "file": "mall/database/migration/V001_6__create_product_attribute_value.sql",
+      "alter_files": []
+    },
+    "pms_product_category": {
+      "columns": [
+        "id",
+        "parent_id",
+        "name",
+        "sort",
+        "created_at",
+        "updated_at"
+      ],
+      "file": "mall/database/migration/V001__create_product_category.sql",
+      "alter_files": []
+    },
+    "ums_admin": {
+      "columns": [
+        "id",
+        "username",
+        "password_hash",
+        "enabled",
+        "authz_version",
+        "created_at",
+        "updated_at"
+      ],
+      "file": "mall/database/migration/V002__create_admin_and_rbac.sql",
+      "alter_files": []
+    },
+    "ums_role": {
+      "columns": [
+        "id",
+        "code",
+        "name",
+        "enabled"
+      ],
+      "file": "mall/database/migration/V002__create_admin_and_rbac.sql",
+      "alter_files": []
+    },
+    "ums_resource": {
+      "columns": [
+        "id",
+        "code",
+        "name",
+        "enabled"
+      ],
+      "file": "mall/database/migration/V002__create_admin_and_rbac.sql",
+      "alter_files": []
+    },
+    "ums_admin_role_relation": {
+      "columns": [
+        "admin_id",
+        "role_id"
+      ],
+      "file": "mall/database/migration/V002__create_admin_and_rbac.sql",
+      "alter_files": []
+    },
+    "ums_role_resource_relation": {
+      "columns": [
+        "role_id",
+        "resource_id"
+      ],
+      "file": "mall/database/migration/V002__create_admin_and_rbac.sql",
+      "alter_files": []
+    },
+    "outbox_event": {
+      "columns": [
+        "id",
+        "event_id",
+        "producer",
+        "aggregate_type",
+        "aggregate_id",
+        "aggregate_version",
+        "event_type",
+        "payload",
+        "state",
+        "attempts",
+        "next_attempt_at",
+        "lease_until",
+        "lease_owner",
+        "publish_attempt_id",
+        "last_error",
+        "created_at",
+        "updated_at"
+      ],
+      "file": "mall/database/migration/V003__create_outbox_event.sql",
+      "alter_files": []
+    },
+    "sms_sku_promotion": {
+      "columns": [
+        "id",
+        "sku_id",
+        "name",
+        "enabled",
+        "starts_at",
+        "ends_at",
+        "min_quantity",
+        "discount_rate",
+        "promotion_type",
+        "threshold_amount",
+        "reduction_amount"
+      ],
+      "file": "mall/database/migration/V004__create_sku_tier_promotion.sql",
+      "alter_files": [
+        "mall/database/migration/V005__extend_sku_promotion_types.sql",
+        "mall/database/migration/V006__allow_two_promotion_types_per_sku.sql"
+      ]
+    },
+    "ums_member_account": {
+      "columns": [
+        "id",
+        "username",
+        "password_hash",
+        "status",
+        "integration_points",
+        "auth_version",
+        "created_at",
+        "updated_at"
+      ],
+      "file": "mall/database/migration/V007__create_member_account.sql",
+      "alter_files": []
+    },
+    "sms_coupon_template": {
+      "columns": [
+        "id",
+        "name",
+        "scope_type",
+        "minimum_amount",
+        "discount_amount",
+        "enabled",
+        "starts_at_utc",
+        "expires_at_utc"
+      ],
+      "file": "mall/database/migration/V008__create_member_coupon.sql",
+      "alter_files": []
+    },
+    "sms_member_coupon": {
+      "columns": [
+        "id",
+        "member_id",
+        "coupon_id",
+        "state"
+      ],
+      "file": "mall/database/migration/V008__create_member_coupon.sql",
+      "alter_files": []
+    },
+    "sms_coupon_sku": {
+      "columns": [
+        "coupon_id",
+        "sku_id"
+      ],
+      "file": "mall/database/migration/V008__create_member_coupon.sql",
+      "alter_files": []
+    },
+    "oms_cart_item": {
+      "columns": [
+        "id",
+        "member_id",
+        "sku_id",
+        "quantity",
+        "checked",
+        "version",
+        "created_at",
+        "updated_at"
+      ],
+      "file": "mall/database/migration/V009__create_member_cart.sql",
+      "alter_files": []
+    }
+  },
+  "original": {
+    "cms_help": {
+      "columns": [
+        "id",
+        "category_id",
+        "icon",
+        "title",
+        "show_status",
+        "create_time",
+        "read_count",
+        "content"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "cms_help_category": {
+      "columns": [
+        "id",
+        "name",
+        "icon",
+        "help_count",
+        "show_status",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "cms_member_report": {
+      "columns": [
+        "id",
+        "report_type",
+        "report_member_name",
+        "create_time",
+        "report_object",
+        "report_status",
+        "handle_status",
+        "note"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "cms_prefrence_area": {
+      "columns": [
+        "id",
+        "name",
+        "sub_title",
+        "sort",
+        "show_status"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "cms_prefrence_area_product_relation": {
+      "columns": [
+        "id",
+        "prefrence_area_id",
+        "product_id"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "cms_subject": {
+      "columns": [
+        "id",
+        "category_id",
+        "title",
+        "pic",
+        "product_count",
+        "recommend_status",
+        "create_time",
+        "collect_count",
+        "read_count",
+        "comment_count",
+        "album_pics",
+        "description",
+        "show_status",
+        "content",
+        "forward_count",
+        "category_name"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "cms_subject_category": {
+      "columns": [
+        "id",
+        "name",
+        "icon",
+        "subject_count",
+        "show_status",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "cms_subject_comment": {
+      "columns": [
+        "id",
+        "subject_id",
+        "member_nick_name",
+        "member_icon",
+        "content",
+        "create_time",
+        "show_status"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "cms_subject_product_relation": {
+      "columns": [
+        "id",
+        "subject_id",
+        "product_id"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "cms_topic": {
+      "columns": [
+        "id",
+        "category_id",
+        "name",
+        "create_time",
+        "start_time",
+        "end_time",
+        "attend_count",
+        "attention_count",
+        "read_count",
+        "award_name",
+        "attend_type",
+        "content"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "cms_topic_category": {
+      "columns": [
+        "id",
+        "name",
+        "icon",
+        "subject_count",
+        "show_status",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "cms_topic_comment": {
+      "columns": [
+        "id",
+        "member_nick_name",
+        "topic_id",
+        "member_icon",
+        "content",
+        "create_time",
+        "show_status"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "oms_cart_item": {
+      "columns": [
+        "id",
+        "product_id",
+        "product_sku_id",
+        "member_id",
+        "quantity",
+        "price",
+        "product_pic",
+        "product_name",
+        "product_sub_title",
+        "product_sku_code",
+        "member_nickname",
+        "create_date",
+        "modify_date",
+        "delete_status",
+        "product_category_id",
+        "product_brand",
+        "product_sn",
+        "product_attr"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "oms_company_address": {
+      "columns": [
+        "id",
+        "address_name",
+        "send_status",
+        "receive_status",
+        "name",
+        "phone",
+        "province",
+        "city",
+        "region",
+        "detail_address"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "oms_order": {
+      "columns": [
+        "id",
+        "member_id",
+        "coupon_id",
+        "order_sn",
+        "create_time",
+        "member_username",
+        "total_amount",
+        "pay_amount",
+        "freight_amount",
+        "promotion_amount",
+        "integration_amount",
+        "coupon_amount",
+        "discount_amount",
+        "pay_type",
+        "source_type",
+        "status",
+        "order_type",
+        "delivery_company",
+        "delivery_sn",
+        "auto_confirm_day",
+        "integration",
+        "growth",
+        "promotion_info",
+        "bill_type",
+        "bill_header",
+        "bill_content",
+        "bill_receiver_phone",
+        "bill_receiver_email",
+        "receiver_name",
+        "receiver_phone",
+        "receiver_post_code",
+        "receiver_province",
+        "receiver_city",
+        "receiver_region",
+        "receiver_detail_address",
+        "note",
+        "confirm_status",
+        "delete_status",
+        "use_integration",
+        "payment_time",
+        "delivery_time",
+        "receive_time",
+        "comment_time",
+        "modify_time"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "oms_order_item": {
+      "columns": [
+        "id",
+        "order_id",
+        "order_sn",
+        "product_id",
+        "product_pic",
+        "product_name",
+        "product_brand",
+        "product_sn",
+        "product_price",
+        "product_quantity",
+        "product_sku_id",
+        "product_sku_code",
+        "product_category_id",
+        "promotion_name",
+        "promotion_amount",
+        "coupon_amount",
+        "integration_amount",
+        "real_amount",
+        "gift_integration",
+        "gift_growth",
+        "product_attr"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "oms_order_operate_history": {
+      "columns": [
+        "id",
+        "order_id",
+        "operate_man",
+        "create_time",
+        "order_status",
+        "note"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "oms_order_return_apply": {
+      "columns": [
+        "id",
+        "order_id",
+        "company_address_id",
+        "product_id",
+        "order_sn",
+        "create_time",
+        "member_username",
+        "return_amount",
+        "return_name",
+        "return_phone",
+        "status",
+        "handle_time",
+        "product_pic",
+        "product_name",
+        "product_brand",
+        "product_attr",
+        "product_count",
+        "product_price",
+        "product_real_price",
+        "reason",
+        "description",
+        "proof_pics",
+        "handle_note",
+        "handle_man",
+        "receive_man",
+        "receive_time",
+        "receive_note"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "oms_order_return_reason": {
+      "columns": [
+        "id",
+        "name",
+        "sort",
+        "status",
+        "create_time"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "oms_order_setting": {
+      "columns": [
+        "id",
+        "flash_order_overtime",
+        "normal_order_overtime",
+        "confirm_overtime",
+        "finish_overtime",
+        "comment_overtime"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_album": {
+      "columns": [
+        "id",
+        "name",
+        "cover_pic",
+        "pic_count",
+        "sort",
+        "description"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_album_pic": {
+      "columns": [
+        "id",
+        "album_id",
+        "pic"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_brand": {
+      "columns": [
+        "id",
+        "name",
+        "first_letter",
+        "sort",
+        "factory_status",
+        "show_status",
+        "product_count",
+        "product_comment_count",
+        "logo",
+        "big_pic",
+        "brand_story"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_comment": {
+      "columns": [
+        "id",
+        "product_id",
+        "member_nick_name",
+        "product_name",
+        "star",
+        "member_ip",
+        "create_time",
+        "show_status",
+        "product_attribute",
+        "collect_couont",
+        "read_count",
+        "content",
+        "pics",
+        "member_icon",
+        "replay_count"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_comment_replay": {
+      "columns": [
+        "id",
+        "comment_id",
+        "member_nick_name",
+        "member_icon",
+        "content",
+        "create_time",
+        "type"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_feight_template": {
+      "columns": [
+        "id",
+        "name",
+        "charge_type",
+        "first_weight",
+        "first_fee",
+        "continue_weight",
+        "continme_fee",
+        "dest"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_member_price": {
+      "columns": [
+        "id",
+        "product_id",
+        "member_level_id",
+        "member_price",
+        "member_level_name"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_product": {
+      "columns": [
+        "id",
+        "brand_id",
+        "product_category_id",
+        "feight_template_id",
+        "product_attribute_category_id",
+        "name",
+        "pic",
+        "product_sn",
+        "delete_status",
+        "publish_status",
+        "new_status",
+        "recommand_status",
+        "verify_status",
+        "sort",
+        "sale",
+        "price",
+        "promotion_price",
+        "gift_growth",
+        "gift_point",
+        "use_point_limit",
+        "sub_title",
+        "description",
+        "original_price",
+        "stock",
+        "low_stock",
+        "unit",
+        "weight",
+        "preview_status",
+        "service_ids",
+        "keywords",
+        "note",
+        "album_pics",
+        "detail_title",
+        "detail_desc",
+        "detail_html",
+        "detail_mobile_html",
+        "promotion_start_time",
+        "promotion_end_time",
+        "promotion_per_limit",
+        "promotion_type",
+        "brand_name",
+        "product_category_name"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_product_attribute": {
+      "columns": [
+        "id",
+        "product_attribute_category_id",
+        "name",
+        "select_type",
+        "input_type",
+        "input_list",
+        "sort",
+        "filter_type",
+        "search_type",
+        "related_status",
+        "hand_add_status",
+        "type"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_product_attribute_category": {
+      "columns": [
+        "id",
+        "name",
+        "attribute_count",
+        "param_count"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_product_attribute_value": {
+      "columns": [
+        "id",
+        "product_id",
+        "product_attribute_id",
+        "value"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_product_category": {
+      "columns": [
+        "id",
+        "parent_id",
+        "name",
+        "level",
+        "product_count",
+        "product_unit",
+        "nav_status",
+        "show_status",
+        "sort",
+        "icon",
+        "keywords",
+        "description"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_product_category_attribute_relation": {
+      "columns": [
+        "id",
+        "product_category_id",
+        "product_attribute_id"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_product_full_reduction": {
+      "columns": [
+        "id",
+        "product_id",
+        "full_price",
+        "reduce_price"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_product_ladder": {
+      "columns": [
+        "id",
+        "product_id",
+        "count",
+        "discount",
+        "price"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_product_operate_log": {
+      "columns": [
+        "id",
+        "product_id",
+        "price_old",
+        "price_new",
+        "sale_price_old",
+        "sale_price_new",
+        "gift_point_old",
+        "gift_point_new",
+        "use_point_limit_old",
+        "use_point_limit_new",
+        "operate_man",
+        "create_time"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_product_vertify_record": {
+      "columns": [
+        "id",
+        "product_id",
+        "create_time",
+        "vertify_man",
+        "status",
+        "detail"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "pms_sku_stock": {
+      "columns": [
+        "id",
+        "product_id",
+        "sku_code",
+        "price",
+        "stock",
+        "low_stock",
+        "pic",
+        "sale",
+        "promotion_price",
+        "lock_stock",
+        "sp_data"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_coupon": {
+      "columns": [
+        "id",
+        "type",
+        "name",
+        "platform",
+        "count",
+        "amount",
+        "per_limit",
+        "min_point",
+        "start_time",
+        "end_time",
+        "use_type",
+        "note",
+        "publish_count",
+        "use_count",
+        "receive_count",
+        "enable_time",
+        "code",
+        "member_level"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_coupon_history": {
+      "columns": [
+        "id",
+        "coupon_id",
+        "member_id",
+        "coupon_code",
+        "member_nickname",
+        "get_type",
+        "create_time",
+        "use_status",
+        "use_time",
+        "order_id",
+        "order_sn"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_coupon_product_category_relation": {
+      "columns": [
+        "id",
+        "coupon_id",
+        "product_category_id",
+        "product_category_name",
+        "parent_category_name"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_coupon_product_relation": {
+      "columns": [
+        "id",
+        "coupon_id",
+        "product_id",
+        "product_name",
+        "product_sn"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_flash_promotion": {
+      "columns": [
+        "id",
+        "title",
+        "start_date",
+        "end_date",
+        "status",
+        "create_time"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_flash_promotion_log": {
+      "columns": [
+        "id",
+        "member_id",
+        "product_id",
+        "member_phone",
+        "product_name",
+        "subscribe_time",
+        "send_time"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_flash_promotion_product_relation": {
+      "columns": [
+        "id",
+        "flash_promotion_id",
+        "flash_promotion_session_id",
+        "product_id",
+        "flash_promotion_price",
+        "flash_promotion_count",
+        "flash_promotion_limit",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_flash_promotion_session": {
+      "columns": [
+        "id",
+        "name",
+        "status",
+        "create_time"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_home_advertise": {
+      "columns": [
+        "id",
+        "name",
+        "type",
+        "pic",
+        "start_time",
+        "end_time",
+        "status",
+        "click_count",
+        "order_count",
+        "url",
+        "note",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_home_brand": {
+      "columns": [
+        "id",
+        "brand_id",
+        "brand_name",
+        "recommend_status",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_home_new_product": {
+      "columns": [
+        "id",
+        "product_id",
+        "product_name",
+        "recommend_status",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_home_recommend_product": {
+      "columns": [
+        "id",
+        "product_id",
+        "product_name",
+        "recommend_status",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "sms_home_recommend_subject": {
+      "columns": [
+        "id",
+        "subject_id",
+        "subject_name",
+        "recommend_status",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_admin": {
+      "columns": [
+        "id",
+        "username",
+        "password",
+        "icon",
+        "email",
+        "nick_name",
+        "note",
+        "create_time",
+        "login_time",
+        "status"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_admin_login_log": {
+      "columns": [
+        "id",
+        "admin_id",
+        "create_time",
+        "ip",
+        "address",
+        "user_agent"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_admin_permission_relation": {
+      "columns": [
+        "id",
+        "admin_id",
+        "permission_id",
+        "type"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_admin_role_relation": {
+      "columns": [
+        "id",
+        "admin_id",
+        "role_id"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_growth_change_history": {
+      "columns": [
+        "id",
+        "member_id",
+        "create_time",
+        "change_type",
+        "change_count",
+        "operate_man",
+        "operate_note",
+        "source_type"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_integration_change_history": {
+      "columns": [
+        "id",
+        "member_id",
+        "create_time",
+        "change_type",
+        "change_count",
+        "operate_man",
+        "operate_note",
+        "source_type"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_integration_consume_setting": {
+      "columns": [
+        "id",
+        "deduction_per_amount",
+        "max_percent_per_order",
+        "use_unit",
+        "coupon_status"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_member": {
+      "columns": [
+        "id",
+        "member_level_id",
+        "username",
+        "password",
+        "nickname",
+        "phone",
+        "status",
+        "create_time",
+        "icon",
+        "gender",
+        "birthday",
+        "city",
+        "job",
+        "personalized_signature",
+        "source_type",
+        "integration",
+        "growth",
+        "luckey_count",
+        "history_integration"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_member_level": {
+      "columns": [
+        "id",
+        "name",
+        "growth_point",
+        "default_status",
+        "free_freight_point",
+        "comment_growth_point",
+        "priviledge_free_freight",
+        "priviledge_sign_in",
+        "priviledge_comment",
+        "priviledge_promotion",
+        "priviledge_member_price",
+        "priviledge_birthday",
+        "note"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_member_login_log": {
+      "columns": [
+        "id",
+        "member_id",
+        "create_time",
+        "ip",
+        "city",
+        "login_type",
+        "province"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_member_member_tag_relation": {
+      "columns": [
+        "id",
+        "member_id",
+        "tag_id"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_member_product_category_relation": {
+      "columns": [
+        "id",
+        "member_id",
+        "product_category_id"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_member_receive_address": {
+      "columns": [
+        "id",
+        "member_id",
+        "name",
+        "phone_number",
+        "default_status",
+        "post_code",
+        "province",
+        "city",
+        "region",
+        "detail_address"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_member_rule_setting": {
+      "columns": [
+        "id",
+        "continue_sign_day",
+        "continue_sign_point",
+        "consume_per_point",
+        "low_order_amount",
+        "max_point_per_order",
+        "type"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_member_statistics_info": {
+      "columns": [
+        "id",
+        "member_id",
+        "consume_amount",
+        "order_count",
+        "coupon_count",
+        "comment_count",
+        "return_order_count",
+        "login_count",
+        "attend_count",
+        "fans_count",
+        "collect_product_count",
+        "collect_subject_count",
+        "collect_topic_count",
+        "collect_comment_count",
+        "invite_friend_count",
+        "recent_order_time"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_member_tag": {
+      "columns": [
+        "id",
+        "name",
+        "finish_order_count",
+        "finish_order_amount"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_member_task": {
+      "columns": [
+        "id",
+        "name",
+        "growth",
+        "intergration",
+        "type"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_menu": {
+      "columns": [
+        "id",
+        "parent_id",
+        "create_time",
+        "title",
+        "level",
+        "sort",
+        "name",
+        "icon",
+        "hidden"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_permission": {
+      "columns": [
+        "id",
+        "pid",
+        "name",
+        "value",
+        "icon",
+        "type",
+        "uri",
+        "status",
+        "create_time",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_resource": {
+      "columns": [
+        "id",
+        "create_time",
+        "name",
+        "url",
+        "description",
+        "category_id"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_resource_category": {
+      "columns": [
+        "id",
+        "create_time",
+        "name",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_role": {
+      "columns": [
+        "id",
+        "name",
+        "description",
+        "admin_count",
+        "create_time",
+        "status",
+        "sort"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_role_menu_relation": {
+      "columns": [
+        "id",
+        "role_id",
+        "menu_id"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_role_permission_relation": {
+      "columns": [
+        "id",
+        "role_id",
+        "permission_id"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    },
+    "ums_role_resource_relation": {
+      "columns": [
+        "id",
+        "role_id",
+        "resource_id"
+      ],
+      "file": "projects/mall-swarm/document/sql/mall.sql",
+      "alter_files": []
+    }
+  }
+}

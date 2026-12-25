@@ -1,0 +1,12 @@
+@gateway = http://127.0.0.1:18000
+# Set mallMemberToken locally. Requires V011, a valid member session and checked cart items.
+### Preview only: no persisted order or reservation.
+POST {{gateway}}/mall-portal/order/generateConfirmOrder
+Authorization: Bearer {{mallMemberToken}}
+Content-Type: application/json
+
+{"requestedPoints":0,"memberCouponId":null,"couponPageNum":1,"couponPageSize":20}
+
+# couponCandidates.totalOwned counts owned coupons, not applicable coupons.
+# Each owned page is filtered independently; an empty candidate page does not imply later pages are empty.
+# Choose items[].memberCouponId and send it in a new request to reprice; display does not reserve a coupon.

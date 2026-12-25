@@ -1,0 +1,8 @@
+{
+  "name": "学习手机A（更新名称）",
+  "categoryId": 2,
+  "version": 2,
+  "skuUpdates": [
+    {"id": 101, "version": 0, "price": 749.00, "stock": 25}
+  ]
+}

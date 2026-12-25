@@ -1,0 +1,16 @@
+{
+  "name": "参数演示手机",
+  "categoryId": 2,
+  "parameters": [
+    {"attributeId": 3, "value": "6.5英寸"},
+    {"attributeId": 4, "value": "Android"}
+  ],
+  "skus": [
+    {
+      "skuCode": "LEARN-PARAM-BLACK-128",
+      "specs": {"颜色": "黑色", "容量": "128G"},
+      "price": 799.00,
+      "stock": 10
+    }
+  ]
+}

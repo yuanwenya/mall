@@ -1,0 +1,18 @@
+### Set mallAdminToken in your private HTTP client environment; never commit tokens.
+POST http://127.0.0.1:18000/mall-admin/exports/products
+Authorization: Bearer {{mallAdminToken}}
+Content-Type: application/json
+
+{"keyword":"手机","minPrice":100,"maxPrice":1000}
+
+### Replace jobId with the create response data.
+GET http://127.0.0.1:18000/mall-admin/exports/{{jobId}}
+Authorization: Bearer {{mallAdminToken}}
+
+### Download only after SUCCESS.
+GET http://127.0.0.1:18000/mall-admin/exports/{{jobId}}/file
+Authorization: Bearer {{mallAdminToken}}
+
+### Request cooperative cancellation.
+POST http://127.0.0.1:18000/mall-admin/exports/{{jobId}}/cancel
+Authorization: Bearer {{mallAdminToken}}

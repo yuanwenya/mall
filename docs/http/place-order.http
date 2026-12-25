@@ -1,0 +1,10 @@
+@gateway = http://127.0.0.1:18000
+# WRITE: run individually only after V012/V013 migrations, with your own address, cart and member token.
+# Persist the requestKey before sending. Keep this same key on uncertain-result retries.
+# This key binds the first committed checked-cart selection; use a NEW key for a NEW purchase.
+# Do not Run All: the request writes orders, reserves stock/benefits and removes selected cart rows.
+POST {{gateway}}/mall-portal/order/generateOrder
+Authorization: Bearer {{mallMemberToken}}
+Content-Type: application/json
+
+{"requestKey":"learning_order_0001","addressId":1,"memberCouponId":null,"requestedPoints":0}

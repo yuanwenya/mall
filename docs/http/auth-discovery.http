@@ -1,0 +1,17 @@
+# Direct auth calls for the discovery learning step, before starting the gateway.
+# Supply adminPassword and mallAdminToken in local HTTP Client variables.
+@auth = http://127.0.0.1:18002
+@adminUsername = learner
+
+### Login: triggers auth -> discovered mall-admin account verification.
+POST {{auth}}/auth/admin/login
+Content-Type: application/json
+
+{
+  "username": "{{adminUsername}}",
+  "password": "{{adminPassword}}"
+}
+
+### Use the raw data.token from login, without another Bearer prefix in the variable.
+GET {{auth}}/auth/admin/me
+Authorization: Bearer {{mallAdminToken}}

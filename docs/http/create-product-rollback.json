@@ -1,0 +1,18 @@
+{
+  "name": "事务回滚演示C",
+  "categoryId": 2,
+  "skus": [
+    {
+      "skuCode": "LEARN-ROLLBACK-C-NEW128",
+      "specs": {"颜色": "黑色", "容量": "128G"},
+      "price": 799.00,
+      "stock": 2
+    },
+    {
+      "skuCode": "LEARN-A-BLACK-128",
+      "specs": {"颜色": "蓝色", "容量": "256G"},
+      "price": 999.00,
+      "stock": 2
+    }
+  ]
+}

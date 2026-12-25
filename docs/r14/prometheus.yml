@@ -1,0 +1,9 @@
+# Run Prometheus on the host for this loopback-only learning configuration.
+# A container cannot scrape the host's 127.0.0.1 through host.docker.internal.
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: mall-rebuild-r14
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['127.0.0.1:19000', '127.0.0.1:19001', '127.0.0.1:19002']

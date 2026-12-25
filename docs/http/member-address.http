@@ -1,0 +1,53 @@
+@gateway = http://127.0.0.1:18000
+# Set mallMemberToken only in your local HTTP client environment. Do not commit real tokens.
+
+### READ: current member's own addresses. Empty data [] is valid for a new account.
+# Requires V011 before running this application version.
+GET {{gateway}}/mall-portal/member/address/list
+Authorization: Bearer {{mallMemberToken}}
+
+### READ: replace 1 with an address ID from your own latest list.
+# Both nonexistent IDs and other members' IDs return 404.
+GET {{gateway}}/mall-portal/member/address/1
+Authorization: Bearer {{mallMemberToken}}
+
+### WRITE: add an address to the logged-in member. Requires V011 and the writable portal entry point.
+# data=1 means ONE inserted row, not the new address ID. GET list afterwards to obtain its ID.
+# Repeating this POST creates another address; no automatic retries or request-id deduplication.
+# Adding defaultStatus=1 does not clear existing defaults (matches the original add behavior).
+POST {{gateway}}/mall-portal/member/address/add
+Authorization: Bearer {{mallMemberToken}}
+Content-Type: application/json; charset=utf-8
+
+{
+  "name": "学习收件人",
+  "phoneNumber": "00000000000",
+  "defaultStatus": 0,
+  "postCode": "",
+  "province": "学习省",
+  "city": "学习市",
+  "region": "学习区",
+  "detailAddress": "学习路1号"
+}
+
+### WRITE: replace the complete address fields. Replace 1 with an owned address ID from list.
+# defaultStatus=1 clears this member's OTHER default markers in the same transaction.
+POST {{gateway}}/mall-portal/member/address/update/1
+Authorization: Bearer {{mallMemberToken}}
+Content-Type: application/json; charset=utf-8
+
+{
+  "name": "学习收件人",
+  "phoneNumber": "00000000000",
+  "defaultStatus": 1,
+  "postCode": "",
+  "province": "学习省",
+  "city": "学习市",
+  "region": "学习区",
+  "detailAddress": "学习路2号"
+}
+
+### WRITE: physically delete an owned address. Only execute for a disposable learning record.
+# A repeated deletion returns 404. No automatic replacement default is chosen.
+POST {{gateway}}/mall-portal/member/address/delete/1
+Authorization: Bearer {{mallMemberToken}}

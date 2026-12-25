@@ -1,0 +1,57 @@
+# Use IDEA HTTP Client variables. Supply adminPassword in a private environment;
+# do not replace these placeholders with real secrets in this shared file.
+@gateway = http://127.0.0.1:18000
+@adminUsername = learner
+
+### 1. Login. The response handler saves mallAdminToken for subsequent requests.
+POST {{gateway}}/mall-auth/auth/admin/login
+Content-Type: application/json
+
+{
+  "username": "{{adminUsername}}",
+  "password": "{{adminPassword}}"
+}
+
+> {%
+    client.global.clear("mallAdminToken");
+    const body = response.body;
+    if (response.status !== 200 || !body || body.code !== 200 || !body.data
+        || typeof body.data.token !== "string" || !body.data.token.trim()
+        || body.data.tokenName !== "Authorization" || body.data.tokenHead !== "Bearer ") {
+        throw new Error("Login failed or returned an unexpected token format.");
+    }
+    client.global.set("mallAdminToken", body.data.token);
+%}
+
+### 2. Current admin. Expected 200 after a successful login.
+GET {{gateway}}/mall-auth/auth/admin/me
+Authorization: Bearer {{mallAdminToken}}
+
+### 3. Product detail. Requires product:read permission.
+GET {{gateway}}/mall-admin/products/1
+Authorization: Bearer {{mallAdminToken}}
+
+### 4. No token. Expected 401 from admin when dependencies are healthy.
+GET {{gateway}}/mall-admin/products/1
+
+### 5. Internal verification must not have a public gateway route. Expected 404.
+POST {{gateway}}/mall-admin/internal/admin/accounts/verify
+Content-Type: application/json
+
+{}
+
+### 6. Config center policy: max-page-size=20, valid token required. Expected 200.
+GET {{gateway}}/mall-admin/products?pageNum=1&pageSize=20
+Authorization: Bearer {{mallAdminToken}}
+
+### 7. Same policy: DTO permits 21 but ProductQueryPolicy rejects it. Expected 400.
+GET {{gateway}}/mall-admin/products?pageNum=1&pageSize=21
+Authorization: Bearer {{mallAdminToken}}
+
+### 8. Hot refresh lesson: 400 with limit 20; 200 after publishing limit 30.
+GET {{gateway}}/mall-admin/products?pageNum=1&pageSize=25
+Authorization: Bearer {{mallAdminToken}}
+
+### 9. Last-valid policy lesson: after accepting 30, reject 31 even after a bad update.
+GET {{gateway}}/mall-admin/products?pageNum=1&pageSize=31
+Authorization: Bearer {{mallAdminToken}}

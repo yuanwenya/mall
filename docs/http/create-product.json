@@ -1,0 +1,30 @@
+{
+  "name": "学习手机C",
+  "categoryId": 2,
+  "skus": [
+    {
+      "skuCode": "LEARN-C-BLACK-128",
+      "specs": {"颜色": "黑色", "容量": "128G"},
+      "price": 799.00,
+      "stock": 20
+    },
+    {
+      "skuCode": "LEARN-C-BLACK-256",
+      "specs": {"颜色": "黑色", "容量": "256G"},
+      "price": 999.00,
+      "stock": 10
+    },
+    {
+      "skuCode": "LEARN-C-BLUE-128",
+      "specs": {"颜色": "蓝色", "容量": "128G"},
+      "price": 799.00,
+      "stock": 15
+    },
+    {
+      "skuCode": "LEARN-C-BLUE-256",
+      "specs": {"颜色": "蓝色", "容量": "256G"},
+      "price": 999.00,
+      "stock": 8
+    }
+  ]
+}

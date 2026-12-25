@@ -1,0 +1,20 @@
+### Configure token/password variables privately. This file contains no actual credentials.
+### Wrong credentials: 401, not a dependency failure. Downstream outage/open circuit: 503, no token.
+POST http://127.0.0.1:18000/mall-auth/auth/admin/login
+Content-Type: application/json
+
+{"username":"{{adminUsername}}","password":"{{adminPassword}}"}
+
+### Protected read: identity comes from auth /me, never X-User-Id.
+GET http://127.0.0.1:18000/mall-admin/exports/{{jobId}}
+Authorization: Bearer {{mallAdminToken}}
+X-User-Id: 999
+
+### Loopback management only; activate r14 profile first. Not exposed by gateway routes.
+GET http://127.0.0.1:19002/actuator/prometheus
+
+### Export queue, pool and JVM metrics; enable MALL_EXPORT_ENABLED separately.
+GET http://127.0.0.1:19001/actuator/prometheus
+
+### Gateway allow / deny / unavailable counters.
+GET http://127.0.0.1:19000/actuator/prometheus

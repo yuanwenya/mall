@@ -1,0 +1,93 @@
+@gateway = http://127.0.0.1:18000
+
+### 1. Log in with an existing MEMBER account. Provide memberUsername/memberPassword in private HTTP Client variables.
+POST {{gateway}}/mall-auth/auth/member/login
+Content-Type: application/json
+
+{
+  "username": "{{memberUsername}}",
+  "password": "{{memberPassword}}"
+}
+
+> {%
+    const body = response.body;
+    if (response.status !== 200 || !body || body.code !== 200 || !body.data
+        || body.data.tokenName !== "Authorization" || body.data.tokenHead !== "Bearer "
+        || typeof body.data.token !== "string" || !body.data.token.trim()) {
+        throw new Error("Member login failed; token was not updated.");
+    }
+    client.global.set("mallMemberToken", body.data.token);
+%}
+
+### 2. WRITE: add three of SKU 101 to the current member's cart. Repeating adds three again.
+# Check that this SKU exists and its product is published; do not supply memberId or internal credentials.
+POST {{gateway}}/mall-portal/cart/items
+Authorization: Bearer {{mallMemberToken}}
+Content-Type: application/json
+
+{
+  "skuId": 101,
+  "quantity": 3
+}
+
+### Read current member's entire cart, including unchecked items. Empty cart returns data: [].
+GET {{gateway}}/mall-portal/cart/list
+Authorization: Bearer {{mallMemberToken}}
+
+### 3. No member token: expect 401 with healthy dependencies and a valid body.
+POST {{gateway}}/mall-portal/cart/items
+Content-Type: application/json
+
+{"skuId":101,"quantity":1}
+
+### 4. Invalid increment: expect 400, no write.
+POST {{gateway}}/mall-portal/cart/items
+Authorization: Bearer {{mallMemberToken}}
+Content-Type: application/json
+
+{"skuId":101,"quantity":0}
+
+### 5. Internal API must not have a public gateway route: expect 404.
+POST {{gateway}}/mall-portal/internal/member/cart/items
+Content-Type: application/json
+
+{}
+
+### WRITE: soft-delete specified CART ROW IDs, not SKU IDs. Replace 201/202 with your own list response IDs.
+# Requires V010 migration before running this application version. Execute each write deliberately.
+POST {{gateway}}/mall-portal/cart/delete?ids=201,202
+Authorization: Bearer {{mallMemberToken}}
+
+### WRITE: soft-delete ALL active cart rows of the logged-in member.
+POST {{gateway}}/mall-portal/cart/clear
+Authorization: Bearer {{mallMemberToken}}
+
+### READ: use a PRODUCT ID to load sales attributes and enabled SKU choices. This does not change the cart.
+GET {{gateway}}/mall-portal/cart/getProduct/1
+Authorization: Bearer {{mallMemberToken}}
+
+### WRITE: replace an owned CART ROW with another SKU of the SAME product.
+# Replace cartItemId/version with your latest list result; select skuId from getProduct.
+# Moves the old row's entire quantity and merges with an existing target row. Requires V010.
+POST {{gateway}}/mall-portal/cart/update/attr
+Authorization: Bearer {{mallMemberToken}}
+Content-Type: application/json
+
+{"cartItemId":201,"skuId":102,"version":1}
+
+### WRITE: set checked=0 (unselect) or checked=1 (select). Replace row ID/version from the latest list.
+# Requires V010. This only changes cart preference, not stock, coupon use or orders.
+# After success use the returned version. An old-version retry may return 409; refresh the list.
+POST {{gateway}}/mall-portal/cart/update/checked
+Authorization: Bearer {{mallMemberToken}}
+Content-Type: application/json
+
+{"cartItemId":201,"checked":0,"version":3}
+
+### WRITE: set the absolute quantity, not an increment. Use your latest cart row ID/version.
+# After success refresh the cart or adopt the returned version before checked/SKU updates.
+PATCH {{gateway}}/mall-portal/cart/items/201/quantity
+Authorization: Bearer {{mallMemberToken}}
+Content-Type: application/json
+
+{"quantity":5,"version":4}
